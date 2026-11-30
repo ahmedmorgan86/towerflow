@@ -179,16 +179,22 @@ document.addEventListener('click',async e=>{
 function auth(register=false){
  theme();document.body.classList.remove('nav-open');
  $('#app').innerHTML=`<main class="auth"><section class="auth-art">${brand()}<div class="auth-story"><div class="eyebrow">${localText('إدارة الأبراج والعمارات · اتحاد الشاغلين','TOWER & SANDOK SYSTEM')}</div><h1>${localText('صندوق وخزينة العمارة.<br>إدارة أسهل وتحصيل أسرع.','Smart Building Management.<br>Simple, direct & effortless.')}</h1><p class="story-desc">${localText('متابعة رصيد الخزينة، اشتراكات الشقق الشهرية، التحصيل اللحظي عبر إنستاباي والمحافظ الإلكترونية، والتواصل المباشر مع الملاك والسكان عبر واتساب.','Manage treasury balance, monthly dues, instant WhatsApp reminders, and InstaPay / E-Wallet payments.')}</p>${architecture()}<div class="auth-benefits"><span>${icon('check',15)}${localText('صندوق وخزينة العمارة','Building Sandok')}</span><span>${icon('check',15)}${localText('إنستاباي ومحافظ ذكية','InstaPay & Wallets')}</span><span>${icon('check',15)}${localText('تواصل واتساب مباشر','Instant WhatsApp')}</span></div><a href="/TowerFlow-latest.apk" download="TowerFlow-v0.10.0.apk" class="auth-app-badge"><span class="live-pulse-dot"></span>${icon('android',16)} <span>${localText('تطبيق أندرويد متاح الآن v0.10.0 (APK)','Native Android APK v0.10.0 Available')}</span></a></div><div class="foot">© Ahmed Morgan ${new Date().getFullYear()} · TowerFlow ${localText('لإدارة الأبراج','Tower Management')}</div></section><section class="auth-main"><div class="auth-mobile-brand">${brand()}</div><div class="auth-tools">${toggles()}</div><form id="authform"><div class="login-symbol">${icon(register?'building':'shield',24)}</div><h1>${localText(register?'ابدأ مع TowerFlow':'أهلًا بعودتك',register?'Your workspace starts here':'Welcome back')}</h1><p>${localText(register?'أنشئ حسابك لإدارة برجك وصندوق العمارة.':'سجّل دخولك لمتابعة صندوق العمارة والشقق والتحصيلات.',register?'Create an account to manage your tower and sandok.':'Sign in to manage your building and dues.')}</p>${register?`<label>${t('name')}<input name="name" required maxlength="160" autocomplete="name" placeholder="${localText('اسمك الكامل','Your full name')}"></label><label>${t('organization')}<input name="organization" required maxlength="160" autocomplete="organization" placeholder="${localText('اسم البرج أو اتحاد الشاغلين','Tower / HOA Name')}"></label>`:''}<label>${t('email')}<input name="email" type="email" required autocomplete="email" placeholder="name@company.com"></label><label>${localText('كلمة المرور','Password')}<input name="password" type="password" minlength="12" maxlength="128" required autocomplete="${register?'new-password':'current-password'}" placeholder="${localText('12 حرفًا على الأقل','At least 12 characters')}"></label><div class="error" id="autherror" role="alert"></div><button class="primary" type="submit">${t(register?'signup':'signin')}${icon('arrow',17)}</button><div class="auth-divider">${localText('أو','or')}</div><button type="button" class="google-button" id="google-login"><span aria-hidden="true">G</span>${localText('المتابعة باستخدام Google','Continue with Google')}</button><p id="google-note" class="muted" role="status"></p><div class="auth-switch"><span>${localText(register?'لديك حساب بالفعل؟':'ليس لديك حساب بعد؟',register?'Already have an account?':'New to TowerFlow?')}</span><button type="button" class="text-button" id="switchauth">${localText(register?'تسجيل الدخول':'إنشاء حساب',register?'Sign in':'Create an account')}</button></div><div class="app-download-card">
-  <div class="app-download-content">
-    <div class="app-download-icon">${icon('android',24)}</div>
-    <div class="app-download-text">
-      <div class="app-download-title-row">
-        <strong>${localText('تطبيق TowerFlow للأندرويد','TowerFlow Android App')}</strong>
-        <span class="app-version-badge">v0.10.0</span>
+  <div class="app-download-row">
+    <div class="app-download-content">
+      <div class="app-download-icon">${icon('android',24)}</div>
+      <div class="app-download-text">
+        <div class="app-download-title-row">
+          <strong>${localText('تطبيق TowerFlow للأندرويد','TowerFlow Android App')}</strong>
+          <span class="app-version-badge">v0.10.0</span>
+        </div>
+        <small>${localText('تحميل مباشر للأجهزة الذكية ومتابعة الصندوق والتحصيل','Direct APK download for Android devices')}</small>
       </div>
-      <small>${localText('تحميل مباشر للأجهزة الذكية ومتابعة الصندوق والتحصيل','Direct APK download for Android devices')}</small>
     </div>
+    <a href="/TowerFlow-latest.apk" download="TowerFlow-v0.10.0.apk" class="app-download-qr" aria-label="${localText('امسح رمز QR لتحميل التطبيق','Scan the QR code to download the app')}">
+      <img src="/download-qr.png?v=0.10.0" width="88" height="88" alt="${localText('رمز QR لتحميل تطبيق TowerFlow v0.10.0','QR code to download TowerFlow v0.10.0')}">
+    </a>
   </div>
+  <small class="app-qr-hint">${localText('امسح رمز QR من هاتفك للتحميل المباشر','Scan the QR code with your phone to download')}</small>
   <a href="/TowerFlow-latest.apk" download="TowerFlow-v0.10.0.apk" class="app-download-btn">
     ${icon('android',18)} <span>${localText('تحميل التطبيق للأندرويد (APK)','Download Android APK')}</span>
   </a>

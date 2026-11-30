@@ -1,4 +1,5 @@
 import {readFile} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const expected = JSON.parse(await read('package.json')).version;
@@ -15,6 +16,7 @@ const checks = [
   ['web download links', (files['web/app.js'].match(new RegExp(`TowerFlow-v${expected.replaceAll('.', '\\.')}\\.apk`, 'g')) || []).length >= 2],
   ['Android version name', files['android/app/build.gradle.kts'].includes(`versionName = "${expected}"`)],
   ['APK download headers', files['server.mjs'].includes(`TowerFlow-v${expected}.apk`) && files['vercel.json'].includes(`TowerFlow-v${expected}.apk`)],
+  ['download QR image', existsSync(new URL('../web/download-qr.png', import.meta.url)) && files['web/app.js'].includes(`/download-qr.png?v=${expected}`)],
   ['README release heading', files['README.md'].includes(`## الإصدار ${expected} `)],
   ['API documentation', files['docs/API.md'].includes(`# HTTP API v${expected}`)],
   ['acceptance documentation', files['docs/ACCEPTANCE.md'].includes(`(v${expected})`)]

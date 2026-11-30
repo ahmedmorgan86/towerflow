@@ -664,6 +664,32 @@ textarea { min-height: 100px; resize: vertical; }
   color: var(--text-muted, #64748b);
   line-height: 1.4;
 }
+.app-download-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+.app-download-qr {
+  display: block;
+  flex-shrink: 0;
+  padding: 5px;
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 118, 110, 0.25);
+  border-radius: 10px;
+  line-height: 0;
+}
+.app-download-qr img {
+  display: block;
+  width: 88px;
+  height: 88px;
+}
+.app-qr-hint {
+  font-size: 11px;
+  color: var(--text-muted, #64748b);
+  text-align: end;
+}
 .app-download-btn {
   display: flex;
   align-items: center;
