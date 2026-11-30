@@ -1,4 +1,4 @@
-# HTTP API v0.5.0 (Master Implementation)
+# HTTP API v0.10.0
 
 Same-origin `/api`. JSON request/response. Every business endpoint requires `?org=<UUID>` and an authenticated session. Organization IDs are never sufficient for authorization. Node establishes transaction-local actor identity and enforces PostgreSQL Row-Level Security (RLS) on every table. Financial operations validate roles and organizations before owner transactions.
 
@@ -9,9 +9,13 @@ Same-origin `/api`. JSON request/response. Every business endpoint requires `?or
 | GET | /health | Service & PostgreSQL database readiness; zero secrets |
 | POST | /auth/register | email, password, name, organization; creates admin workspace + chart of accounts |
 | POST | /auth/login | email/password; HttpOnly SameSite cookie |
-| POST | /auth/logout | Revokes current hashed session and cancels device notifications |
+| POST | /auth/logout | Revokes the current hashed session and clears its cookie; Android clients also unregister their FCM token |
+| GET | /auth/providers | Reports Google/password sign-in availability |
+| GET | /auth/google/start · /auth/google/callback | Server-side Google OAuth with PKCE and browser-bound state |
+| POST | /auth/mobile/exchange | Single-use, challenge-bound Android handoff code |
 | GET | /me | Actor profile, organizations, and roles |
 | PATCH | /me/profile | Update name, phone, bio, avatar, and locale |
+| GET | /me/security | Reports linked Google and password status |
 | POST | /organizations | Creates isolated workspace |
 | GET | /members | Manager/admin views workspace membership |
 | POST | /members | Admin adds or changes user's role, links resident party |
@@ -45,6 +49,11 @@ Same-origin `/api`. JSON request/response. Every business endpoint requires `?or
 | **POST** | **/support_tickets/{id}/messages** | Threaded replies between customer and support team |
 | **POST** | **/support_grants/{id}/approve** | Building manager approves temporary, time-limited support access to workspace |
 | **POST** | **/support_grants/{id}/revoke** | Building manager revokes temporary support access immediately |
+| GET/POST/PATCH | /cameras[/{id}] | Camera inventory and encrypted credentials; grants, gateway-only probe/live sessions and media proxy never expose device secrets |
+| GET/POST | /broadcasts/recipients · /broadcasts | Count and send scoped resident messages with push outbox auditing |
+| GET | /dashboard · /reports?kind=… | Aggregated occupancy/finance counters and server-filtered detailed reports |
+| GET/POST | /collections/monthly · /collections/quick-collect · /collections/generate-month | Monthly dues overview and manager collection actions |
+| POST | /push/devices · /push/devices/remove · /push/process | Device registration/removal and bounded push outbox processing |
 
 ## Architecture & Data Invariants
 
@@ -53,3 +62,4 @@ Same-origin `/api`. JSON request/response. Every business endpoint requires `?or
 3. **Credit Balance Settlement**: Resident excess payments are credited to their account. Subsequent invoice settlements using credit balances debit the credit account and credit accounts receivable without generating false cash receipts.
 4. **Replay Protection**: Payment proofs and receipts enforce unique references per account to prevent duplicate submissions or replay attacks.
 5. **Safe Deletion Guard**: Properties with journals, invoices, or receipts cannot be deleted; they must be archived to maintain historical auditing integrity.
+6. **Explicit Workspace Membership**: Business writes, including support tickets, resolve the caller's organization from an existing membership. Supplying an arbitrary `org_id` does not grant access to another workspace.

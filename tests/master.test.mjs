@@ -23,7 +23,7 @@ before(async () => {
   await db.waitReady;
   for (const f of [
     'schema.sql','002_workflows.sql','003_read_permissions.sql','004_platform.sql',
-    '005_identity.sql','006_owner_push.sql','007_master_system.sql','008_units_ownership_and_fixes.sql','009_unit_number.sql','010_cameras.sql','011_mulakhub_sandok_instapay.sql'
+    '005_identity.sql','006_owner_push.sql','007_master_system.sql','008_units_ownership_and_fixes.sql','009_unit_number.sql','010_cameras.sql','011_mulakhub_sandok_instapay.sql','012_rls_hardening.sql'
   ]) {
     await db.exec(await readFile(new URL('../db/' + f, import.meta.url), 'utf8'));
   }
@@ -140,6 +140,9 @@ test('6. Expense distribution among units with equal shares and exemptions funde
   await q('update money_accounts set balance=5000 where id=$1', [mFund.id]);
 
   const units = (await q('select id from units where property_id=$1 order by name', [tower1Id])).rows;
+  for (const unit of units) {
+    await q('insert into ownerships(org_id, unit_id, party_id, share) values($1,$2,$3,100) on conflict do nothing', [orgId, unit.id, partyId]);
+  }
   const exemptUnitId = units[0].id;
 
   const distResult = await as(adminId, c => createExpenseDistribution(c, orgId, adminId, {
@@ -207,6 +210,23 @@ test('7. Payment Proof lifecycle: submit, review, verify receipt and avoid repla
     as(managerId, c => reviewPaymentProof(c, orgId, managerId, proof.id, 'approved')),
     /already reviewed/i
   );
+
+  // An excess proof on an already-paid invoice must not inflate the tower account
+  const balanceBefore = Number((await q('select balance from money_accounts where id=$1', [bank1.id])).rows[0].balance);
+  const excess = await as(residentId, c => submitPaymentProof(c, orgId, residentId, {
+    property_id: tower1Id,
+    unit_id: unitId,
+    party_id: partyId,
+    invoice_id: inv,
+    amount: 800,
+    reference: 'BANK-TRF-998812',
+    target_account_id: bank1.id
+  }));
+  const approvedExcess = await as(managerId, c => reviewPaymentProof(c, orgId, managerId, excess.id, 'approved'));
+  assert.equal(approvedExcess.status, 'approved');
+  assert.equal(approvedExcess.receipt_id, null);
+  const balanceAfter = Number((await q('select balance from money_accounts where id=$1', [bank1.id])).rows[0].balance);
+  assert.equal(balanceAfter, balanceBefore);
 });
 
 test('8. Fines imposition, tracking and authorized exemption with reason', async () => {
@@ -336,6 +356,8 @@ test('14. Support tickets and temporary support access grant workflow', async ()
   assert.ok(ticket.ticket_number);
   assert.equal(ticket.status, 'open');
 
+  await q('update support_tickets set assigned_to=$1 where id=$2', [supportUserId, ticket.id]);
+
   // Support rep replies
   const reply = await as(supportUserId, c => addSupportMessage(c, supportUserId, ticket.id, 'You can upload the slip under Receipts tab.', true));
   assert.ok(reply.id);
@@ -360,6 +382,9 @@ test('15. Area-based expense distribution calculates exact pro-rata shares', asy
   }));
   const u1 = (await insert("insert into units(org_id, property_id, name, area) values($1, $2, 'A1', 100) returning id", [orgId, towerArea.id])).id;
   const u2 = (await insert("insert into units(org_id, property_id, name, area) values($1, $2, 'A2', 300) returning id", [orgId, towerArea.id])).id;
+  for (const unit of [u1, u2]) {
+    await insert("insert into ownerships(org_id, unit_id, party_id, share) values($1, $2, $3, 100)", [orgId, unit, partyId]);
+  }
 
   const dist = await as(adminId, c => createExpenseDistribution(c, orgId, adminId, {
     property_id: towerArea.id,
@@ -382,6 +407,9 @@ test('16. Percentage-based expense distribution validates shares total 100%', as
   }));
   const u1 = (await insert("insert into units(org_id, property_id, name) values($1, $2, 'B1') returning id", [orgId, towerPct.id])).id;
   const u2 = (await insert("insert into units(org_id, property_id, name) values($1, $2, 'B2') returning id", [orgId, towerPct.id])).id;
+  for (const unit of [u1, u2]) {
+    await insert("insert into ownerships(org_id, unit_id, party_id, share) values($1, $2, $3, 100)", [orgId, unit, partyId]);
+  }
 
   // Failing case: shares don't sum to 100
   await assert.rejects(

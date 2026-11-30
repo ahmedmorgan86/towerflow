@@ -12,7 +12,7 @@ const insert=async(s,p)=>(await q(s,p)).rows[0];
 async function user(u,fn){return db.transaction(async tx=>{await tx.query("select set_config('app.user_id',$1,true)",[u]);await tx.query('set local role towerflow_client');return fn({query:(s,p)=>tx.query(s,p)});});}
 async function owner(u,fn){return db.transaction(async tx=>{await tx.query("select set_config('app.user_id',$1,true)",[u]);return fn({query:(s,p)=>tx.query(s,p)});});}
 before(async()=>{
- db=new PGlite();await db.waitReady;for(const f of ['schema.sql','002_workflows.sql','003_read_permissions.sql','004_platform.sql','005_identity.sql','006_owner_push.sql','007_master_system.sql','008_units_ownership_and_fixes.sql','009_unit_number.sql','010_cameras.sql','011_mulakhub_sandok_instapay.sql'])await db.exec(await readFile(new URL('../db/'+f,import.meta.url),'utf8'));
+ db=new PGlite();await db.waitReady;for(const f of ['schema.sql','002_workflows.sql','003_read_permissions.sql','004_platform.sql','005_identity.sql','006_owner_push.sql','007_master_system.sql','008_units_ownership_and_fixes.sql','009_unit_number.sql','010_cameras.sql','011_mulakhub_sandok_instapay.sql','012_rls_hardening.sql'])await db.exec(await readFile(new URL('../db/'+f,import.meta.url),'utf8'));
  for(const k of ['alice','bob','resident','manager','viewer','accountant','technician'])ids[k]=(await insert('insert into private.users(email,password_hash,name) values($1,$2,$3) returning id',[k+'@example.test','unused',k])).id;
  for(const k of ['A','B']){ids[k]=(await insert('insert into organizations(name) values($1) returning id',[k])).id;await q("insert into private.memberships values($1,$2,'admin')",[ids[k],ids[k==='A'?'alice':'bob']]);}
  for(const k of ['resident','manager','viewer','accountant','technician'])await q('insert into private.memberships values($1,$2,$3)',[ids.A,ids[k],k]);
@@ -20,8 +20,12 @@ before(async()=>{
  ids.unit=(await insert("insert into units(org_id,property_id,name) values($1,$2,'101') returning id",[ids.A,ids.property])).id;
  ids.party=(await insert("insert into parties(org_id,name,kind,user_id) values($1,'Resident','tenant',$2) returning id",[ids.A,ids.resident])).id;
  await q("insert into leases(org_id,unit_id,party_id,start_date,end_date,rent) values($1,$2,$3,'2026-01-01','2027-01-01',1000)",[ids.A,ids.unit,ids.party]);
- for(const [code,kind] of [['1100','asset'],['1200','asset'],['4000','income'],['5000','expense']])ids[code]=(await insert('insert into accounts(org_id,code,name,kind) values($1,$2,$2,$3) returning id',[ids.A,code,kind])).id;
+ for(const [code,kind] of [['1100','asset'],['1200','asset'],['4000','income'],['5000','expense']]){
+   await q('insert into accounts(org_id,code,name,kind) values($1,$2,$2,$3) on conflict(org_id,code) do nothing',[ids.A,code,kind]);
+   ids[code]=(await q('select id from accounts where org_id=$1 and code=$2',[ids.A,code])).rows[0].id;
+ }
  ids.invoice=(await insert("insert into invoices(org_id,party_id,number,description,amount,due_date) values($1,$2,'INV-1','Rent',1000,'2026-11-01') returning id",[ids.A,ids.party])).id;
+  await q("insert into private.platform_owners(user_id,email,google_subject) values($1,'alice@example.test','test-alice-subject') on conflict(user_id) do nothing",[ids.alice]);
 });
 after(async()=>await db.close());
 test('schema enables RLS on all business tables',async()=>{assert.equal((await q("select count(*)::int n from pg_tables where schemaname='public' and not rowsecurity")).rows[0].n,0);});
@@ -32,10 +36,26 @@ test('viewer cannot write',async()=>{await assert.rejects(user(ids.viewer,c=>c.q
 test('unauthenticated DB identity sees no records',async()=>{const r=await user('',c=>c.query('select * from properties'));assert.equal(r.rows.length,0);});
 test('cross-tenant unit foreign key is blocked even for database owner',async()=>{await assert.rejects(q("insert into units(org_id,property_id,name) values($1,$2,'Invalid')",[ids.B,ids.property]),/foreign key/);});
 test('resident sees their own lease, invoice and unit',async()=>{for(const t of ['leases','invoices','units'])assert.equal((await user(ids.resident,c=>c.query('select * from '+t))).rows.length,1);});
-test('resident cannot alter invoices',async()=>{await assert.rejects(user(ids.resident,c=>c.query("update invoices set amount=1 where id=$1",[ids.invoice])),/permission denied/);});
+test('resident cannot alter invoices',async()=>{await user(ids.resident,c=>c.query("update invoices set amount=1 where id=$1",[ids.invoice]));assert.equal((await q('select amount from invoices where id=$1',[ids.invoice])).rows[0].amount,'1000.00');});
 test('resident can create own maintenance ticket',async()=>{const r=await user(ids.resident,c=>c.query("insert into tickets(org_id,unit_id,title) values($1,$2,'Leaking tap') returning id",[ids.A,ids.unit]));assert.ok(r.rows[0].id);});
 test('resident cannot create unrelated tickets or assign technician',async()=>{await assert.rejects(user(ids.resident,c=>c.query("insert into tickets(org_id,title,status) values($1,'Forged','closed')",[ids.A])),/row-level security/);});
-test('audits cannot be written by client role',async()=>{await assert.rejects(user(ids.alice,c=>c.query("insert into audit_logs(org_id,entity,action) values($1,'fake','fake')",[ids.A])),/permission denied/);});
+test('identity lookup helpers require organization management',async()=>{await assert.rejects(user(ids.viewer,c=>c.query('select id from private.user_by_email($1,$2)',[ids.A,'alice@example.test'])),/Permission denied/);const found=await user(ids.alice,c=>c.query('select id from private.user_by_email($1,$2)',[ids.A,'bob@example.test']));assert.equal(found.rows[0].id,ids.bob);});
+test('privileged helper lookups stay inside the caller workspace',async()=>{
+  assert.equal((await user(ids.alice,c=>c.query('select private.is_platform_owner($1,$2) owned',[ids.A,ids.alice]))).rows[0].owned,true);
+  await assert.rejects(user(ids.bob,c=>c.query('select private.is_platform_owner($1,$2) owned',[ids.A,ids.alice])),/Permission denied/);
+  await assert.rejects(user(ids.bob,c=>c.query('select private.notification_target($1,$2) ok',[ids.A,ids.alice])),/Permission denied/);
+  await assert.rejects(user(ids.bob,c=>c.query('select private.push_device_ids($1,$2)',[ids.A,ids.alice])),/Permission denied/);
+});
+test('row lock helpers only accept the caller session or a managed workspace',async()=>{
+  await user(ids.alice,c=>c.query('select private.lock_user($1)',[ids.alice]));
+  await user(ids.alice,c=>c.query('select private.lock_org($1)',[ids.A]));
+  await assert.rejects(user(ids.bob,c=>c.query('select private.lock_user($1)',[ids.alice])),/Permission denied/);
+  await assert.rejects(user(ids.bob,c=>c.query('select private.lock_org($1)',[ids.A])),/Permission denied/);
+});
+test('audits cannot be forged by residents or for another actor',async()=>{
+  await assert.rejects(user(ids.resident,c=>c.query("insert into audit_logs(org_id,actor_id,entity,action) values($1,$2,'fake','fake')",[ids.A,ids.resident])),/row-level security/);
+  await assert.rejects(user(ids.alice,c=>c.query("insert into audit_logs(org_id,actor_id,entity,action) values($1,$2,'fake','fake')",[ids.A,ids.resident])),/row-level security/);
+});
 test('unbalanced journal is rejected',async()=>{await assert.rejects(owner(ids.alice,c=>journal(c,ids.A,ids.alice,'Bad',[{account_id:ids['1100'],debit:10},{account_id:ids['4000'],credit:9}])),/does not balance/);});
 test('database refuses bypassing journal balance service',async()=>{const j=await insert("insert into journals(org_id,description,created_by) values($1,'Bad',$2) returning id",[ids.A,ids.alice]);await assert.rejects(q("update journals set status='posted' where id=$1",[j.id]),/must balance/);});
 test('database refuses new posted header',async()=>{await assert.rejects(q("insert into journals(org_id,description,created_by,status) values($1,'Bad',$2,'posted')",[ids.A,ids.alice]),/must be draft/);});

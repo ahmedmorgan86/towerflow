@@ -4,7 +4,7 @@ val signingProps = Properties().apply { val source = rootProject.file("signing.p
 android {
     namespace = "com.ad.towerflow"
     compileSdk = 35
-    defaultConfig { applicationId = "com.ad.towerflow"; minSdk = 26; targetSdk = 35; versionCode = 25; versionName = "0.9.0" }
+    defaultConfig { applicationId = "com.ad.towerflow"; minSdk = 26; targetSdk = 35; versionCode = 26; versionName = "0.10.0" }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
         signingConfigs {
@@ -25,6 +25,8 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Rules are ready for a future R8 build; minification stays disabled today.
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             isDebuggable = false
             signingConfig = signingConfigs.getByName("production")
         }
@@ -33,4 +35,4 @@ android {
 
 dependencies { implementation(platform("com.google.firebase:firebase-bom:35.1.0")); implementation("com.google.firebase:firebase-messaging") }
 
- dependencies { implementation("androidx.media3:media3-exoplayer-hls:1.8.0"); implementation("androidx.media3:media3-ui:1.8.0") }
+ dependencies { implementation("androidx.media3:media3-exoplayer-hls:1.8.0"); implementation("androidx.media3:media3-ui:1.8.0"); implementation("androidx.security:security-crypto:1.1.0") }

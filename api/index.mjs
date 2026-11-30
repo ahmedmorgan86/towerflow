@@ -1,9 +1,10 @@
 import {waitUntil} from '@vercel/functions';
+import {randomUUID} from 'node:crypto';
 import {cameraList,saveCamera,cameraGrants,probeCamera,startCamera,closeCamera,cameraMedia} from '../lib/cameras.mjs';
 import {detailedKinds,detailedReport} from '../lib/detail-reports.mjs';
 import {recipients,broadcast} from '../lib/resident-messages.mjs';
 import {registerDevice,pushStatus,processPush,pushReady} from '../lib/push.mjs';
-import {database,asUser} from '../lib/db.mjs';
+import {database,asUser,databaseConfigured} from '../lib/db.mjs';
 import {catalog,readable,clean,cents} from '../lib/catalog.mjs';
 import {passwordHash,passwordMatches,createSession,session,tokenFrom,hashToken,throttle} from '../lib/auth.mjs';
 import {permission,journal,issue,collect,approve} from '../lib/finance.mjs';
@@ -11,18 +12,26 @@ import {permissions,createPeriod,closePeriod,reverse,detailedInvoice,generate,ge
 import {googleReady,googleStart,googleCallback,mobileExchange,updateProfile} from '../lib/identity.mjs';
 import {createTowerWithZeroBalance,generateUnitsBatch,transferWithinTower,submitPaymentProof,reviewPaymentProof,createExpenseDistribution,collectMulti,applyCreditToInvoice,exemptFine,initiateTowerTransfer,respondTowerTransfer,archiveTower,deleteTowerSafely,exportTowerBackup,importTowerBackup,reconcileMoneyAccount,reopenPeriod} from '../lib/tower-operations.mjs';
 import {getMonthlyCollections,quickCollect,generateMonthDues,assignResident} from '../lib/monthly-collections.mjs';
-import {createSupportTicket,addSupportMessage,requestSupportAccess,approveSupportAccess,revokeSupportAccess} from '../lib/support-system.mjs';
+import {createSupportTicket,addSupportMessage,requestSupportAccess,approveSupportAccess,revokeSupportAccess,checkSupportAccessActive} from '../lib/support-system.mjs';
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
-async function body(req){if(req.body&&typeof req.body==='object')return req.body;let data='';for await(const chunk of req){data+=chunk;if(Buffer.byteLength(data)>750000)throw fail('Request too large',413);}try{return data?JSON.parse(data):{};}catch{throw fail('Invalid JSON');}}
+const uuid=v=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v||'');
+async function body(req){if(req.body&&typeof req.body==='object')return req.body;const parts=[];let size=0;for await(const chunk of req){const buf=Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk);size+=buf.length;if(size>750000)throw fail('Request too large',413);parts.push(buf);}const data=size?Buffer.concat(parts).toString('utf8'):'';try{return data?JSON.parse(data):{};}catch{throw fail('Invalid JSON');}}
 const cookie=(token,secure)=>`tf_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${token?2592000:0}${secure?'; Secure':''}`;
-async function context(user,fn){return database().transaction(async c=>{await c.query("select set_config('app.user_id',$1,true)",[user.id]);return fn(c);});}
+const reportWindow=(from,to)=>{const end=isoDate(to||new Date().toISOString().slice(0,10)),start=isoDate(from||new Date(Date.now()-364*86400000).toISOString().slice(0,10));if(start>end)throw fail('Invalid date range');if(Date.parse(end)-Date.parse(start)>100*365.25*86400000)throw fail('Date range cannot exceed 100 years');return [start,end];};
+// Tenant-scoped writes run under the RLS-enforcing client role. Only flows that
+// legitimately cross tenant boundaries (creating a workspace, support staff,
+// physical deletion) use the privileged service context.
+async function tenantContext(user,fn){return database().transaction(async c=>{await c.query("select set_config('app.user_id',$1,true)",[user.id]);await c.query('set local role towerflow_client');return fn(c);});}
+async function serviceContext(user,fn){return database().transaction(async c=>{await c.query("select set_config('app.user_id',$1,true)",[user.id]);return fn(c);});}
+const context=tenantContext;
 export default async function handler(req,res){
- res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
+  const requestId=String(req.headers['x-request-id']||randomUUID()).slice(0,64);let route='',httpMethod=(req.method||'GET').toUpperCase(),method=httpMethod;
+ res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');res.setHeader('X-Frame-Options','DENY');res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'");res.setHeader('X-Request-Id',requestId);
  const send=(value,status=200)=>{res.statusCode=status;res.end(JSON.stringify(value));};
- const isHttps = !!process.env.VERCEL || (process.env.APP_ORIGIN || '').startsWith('https:') || req.headers['x-forwarded-proto'] === 'https';
+ const isHttps = !!process.env.VERCEL || (process.env.APP_ORIGIN || '').startsWith('https:');
  try{
- const u=new URL(req.url,'http://localhost');const route=u.pathname.replace(/^\/api\/?/,'').replace(/\/$/,'');const method=(req.headers['x-http-method-override']||req.method).toUpperCase();
- if(route==='health'){if(method!=='GET')throw fail('Method not allowed',405);const configured=!!(process.env.DATABASE_URL||globalThis.towerflowLocalDB);if(configured)await database().transaction(c=>c.query('select 1'));return send({service:'TowerFlow',database:configured?'ready':'unconfigured',ai:false},configured?200:503);}
+ const u=new URL(req.url,'http://localhost');route=u.pathname.replace(/^\/api\/?/,'').replace(/\/$/,'');httpMethod=(req.method||'GET').toUpperCase();method=String(req.headers['x-http-method-override']||httpMethod).toUpperCase();
+ if(route==='health'){if(method!=='GET')throw fail('Method not allowed',405);const configured=databaseConfigured();if(configured)await database().transaction(c=>c.query('select 1'));return send({service:'TowerFlow',database:configured?'ready':'unconfigured',ai:false},configured?200:503);}
  if(route==='auth/providers'&&method==='GET')return send({google:googleReady(),password:true});
  if(route==='auth/google/start'&&method==='GET'){const location=await googleStart(req,u,res);res.statusCode=302;res.setHeader('Location',location);return res.end();}
  if(route==='auth/google/callback'&&method==='GET'){
@@ -45,7 +54,7 @@ export default async function handler(req,res){
  const org=(await c.query('insert into organizations(name) values($1) returning id',[String(b.organization).slice(0,160)])).rows[0];
  await c.query("insert into private.memberships values($1,$2,'admin')",[org.id,user.id]);
  await c.query("select set_config('app.user_id',$1,true)",[user.id]);
- for(const a of [['1100','Cash','asset'],['1200','Receivables','asset'],['4000','Rental income','income'],['5000','Operating expenses','expense']])await c.query('insert into accounts(org_id,code,name,kind) values($1,$2,$3,$4)',[org.id,...a]);
+ for(const a of [['1100','Cash','asset'],['1200','Receivables','asset'],['4000','Rental income','income'],['5000','Operating expenses','expense']])await c.query('insert into accounts(org_id,code,name,kind) values($1,$2,$3,$4) on conflict(org_id,code) do nothing',[org.id,...a]);
  }else{
  const row=(await c.query('select * from private.users where email=$1',[email])).rows[0];
  const valid=await passwordMatches(pass,row?.password_hash||'00000000000000000000000000000000:'+ '00'.repeat(64));
@@ -62,10 +71,12 @@ export default async function handler(req,res){
  if(route==='me/profile'&&method==='PATCH')return send({user:await updateProfile(user,await body(req))});
  if(route==='me/security'&&method==='GET')return send(await database().transaction(async c=>({googleLinked:!!(await c.query("select 1 from private.oauth_accounts where provider='google' and user_id=$1",[user.id])).rows.length,passwordEnabled:!!(await c.query('select 1 from private.users where id=$1 and password_hash is not null',[user.id])).rows.length,googleAvailable:googleReady()})));
  if(route==='me'&&method==='GET'){const orgs=await database().transaction(c=>c.query('select o.*,m.role from organizations o join private.memberships m on m.org_id=o.id where m.user_id=$1 order by o.created_at',[user.id]));return send({user,organizations:orgs.rows});}
- if(route==='support_tickets'&&method==='POST'){const b=await body(req);const targetOrg=b.org_id||u.searchParams.get('org')||null;return send(await database().transaction(async c=>{let validOrg=targetOrg;if(validOrg){const exists=(await c.query('select 1 from organizations where id=$1',[validOrg])).rows.length>0;if(!exists)validOrg=null;}if(!validOrg){const userOrg=(await c.query('select org_id from private.memberships where user_id=$1 limit 1',[user.id])).rows[0];validOrg=userOrg?.org_id||null;}b.org_id=validOrg;return createSupportTicket(c,user.id,b);}),201);}
- if(route.startsWith('support_tickets/')&&route.endsWith('/messages')&&method==='POST'){const tid=route.split('/')[1];const b=await body(req);return send(await database().transaction(c=>addSupportMessage(c,user.id,tid,b.message)),201);}
- if(route==='organizations'&&method==='POST'){const b=await body(req);if(!String(b.name||'').trim())throw fail('Name required');return send(await context(user,async c=>{const o=(await c.query('insert into organizations(name) values($1) returning *',[String(b.name).slice(0,160)])).rows[0];await c.query("insert into private.memberships values($1,$2,'admin')",[o.id,user.id]);for(const a of [['1100','Cash','asset'],['1200','Receivables','asset'],['4000','Rental income','income'],['5000','Operating expenses','expense']])await c.query('insert into accounts(org_id,code,name,kind) values($1,$2,$3,$4)',[o.id,...a]);return o;}),201);}
- const org=u.searchParams.get('org');if(!/^[a-f0-9-]{36}$/.test(org||''))throw fail('Organization required');
+ if(route==='support_tickets'&&method==='POST'){const b=await body(req);const targetOrg=b.org_id||u.searchParams.get('org')||null;return send(await serviceContext(user,async c=>{let validOrg=null;if(targetOrg){const member=(await c.query('select 1 from private.memberships where org_id=$1 and user_id=$2',[targetOrg,user.id])).rows.length>0;if(member)validOrg=targetOrg;}if(!validOrg){const userOrg=(await c.query('select org_id from private.memberships where user_id=$1 order by org_id limit 1',[user.id])).rows[0];validOrg=userOrg?.org_id||null;}b.org_id=validOrg;if(b.property_id&&validOrg){const property=(await c.query('select 1 from public.properties where org_id=$1 and id=$2',[validOrg,b.property_id])).rows.length>0;if(!property)throw fail('Property not found',404);}return createSupportTicket(c,user.id,b);}),201);}
+ if(route.startsWith('support_tickets/')&&route.endsWith('/messages')&&method==='POST'){const tid=route.split('/')[1];const b=await body(req);return send(await serviceContext(user,c=>addSupportMessage(c,user.id,tid,b.message)),201);}
+ if(route==='support_access/active'&&method==='GET'){const requestedOrg=u.searchParams.get('org');if(requestedOrg&&!uuid(requestedOrg))throw fail('Invalid organization');return send({active:await serviceContext(user,c=>checkSupportAccessActive(c,user.id,requestedOrg))});}
+ if(route==='support_grants/request'&&method==='POST'){const b=await body(req);if(!uuid(b.ticket_id))throw fail('Invalid ticket');return send(await serviceContext(user,c=>requestSupportAccess(c,user.id,b.ticket_id,null,null,b.hours)),201);}
+ if(route==='organizations'&&method==='POST'){const b=await body(req);if(!String(b.name||'').trim())throw fail('Name required');return send(await serviceContext(user,async c=>{const o=(await c.query('insert into organizations(name) values($1) returning *',[String(b.name).slice(0,160)])).rows[0];await c.query("insert into private.memberships values($1,$2,'admin')",[o.id,user.id]);for(const a of [['1100','Cash','asset'],['1200','Receivables','asset'],['4000','Rental income','income'],['5000','Operating expenses','expense']])await c.query('insert into accounts(org_id,code,name,kind) values($1,$2,$3,$4) on conflict(org_id,code) do nothing',[o.id,...a]);return o;}),201);}
+ const org=u.searchParams.get('org');if(!uuid(org))throw fail('Organization required');
  if(route==='cameras'&&method==='GET')return send(await context(user,c=>cameraList(c,org,user.id)));
  if(route==='cameras'&&method==='POST')return send({id:await context(user,async c=>saveCamera(c,org,user.id,await body(req)))},201);
  if(route.startsWith('cameras/')){
@@ -77,14 +88,14 @@ export default async function handler(req,res){
  if(action==='close'&&method==='POST'){const b=await body(req);return send(await context(user,c=>closeCamera(c,org,user.id,cam,b.session_id)));}
  if(action==='media'&&method==='GET'){const media=await context(user,c=>cameraMedia(c,org,user.id,cam,stream,file));res.setHeader('Content-Type',media.type);res.statusCode=200;return res.end(media.data);}
  }
- if(route==='reports'&&method==='GET'&&detailedKinds.includes(u.searchParams.get('kind'))){const from=isoDate(u.searchParams.get('from')||'0001-01-01'),to=isoDate(u.searchParams.get('to')||new Date().toISOString().slice(0,10));if(from>to)throw fail('Invalid date range');return send(await asUser(user.id,c=>detailedReport(c,org,u.searchParams.get('kind'),from,to,u.searchParams.get('property_id'),Number(u.searchParams.get('limit')||500),Number(u.searchParams.get('offset')||0))));}
+ if(route==='reports'&&method==='GET'&&detailedKinds.includes(u.searchParams.get('kind'))){const from=isoDate(u.searchParams.get('from')||'0001-01-01'),to=isoDate(u.searchParams.get('to')||new Date().toISOString().slice(0,10));const [start,end]=reportWindow(u.searchParams.get('from'),u.searchParams.get('to'));const limit=Number(u.searchParams.get('limit')||500),offset=Number(u.searchParams.get('offset')||0);if(!Number.isInteger(limit)||limit<1||limit>500||!Number.isInteger(offset)||offset<0||offset>20000)throw fail('Invalid pagination');return send(await asUser(user.id,c=>detailedReport(c,org,u.searchParams.get('kind'),start,end,u.searchParams.get('property_id'),limit,offset)));}
  if(route==='broadcasts/recipients'&&method==='GET'){const unitIds=u.searchParams.get('scope')==='units'?(u.searchParams.get('unit_ids')||'').split(',').filter(Boolean):null;const r=await context(user,c=>recipients(c,org,u.searchParams.get('property_id'),unitIds));return send({registered:r.registered,unlinked:r.unlinked,pushConfigured:pushReady()});}
  if(route==='broadcasts'&&method==='POST'){const b=await body(req);const result=await context(user,c=>broadcast(c,org,user.id,b));if(process.env.VERCEL&&pushReady())waitUntil(processPush(org).catch(()=>{}));return send({...result,pushConfigured:pushReady()});}
  if(route==='broadcasts'&&method==='GET')return send(await context(user,async c=>{await permission(c,org,'manage');return (await c.query("select action,created_at from audit_logs where org_id=$1 and entity='resident_broadcasts' order by created_at desc limit 50",[org])).rows.map(x=>({...JSON.parse(x.action),created_at:x.created_at}));}));
  if(route==='push/status'&&method==='GET')return send(await context(user,async c=>{await permission(c,org,'manage');return pushStatus(c,org);}));
  if(route==='push/process'&&method==='POST'){await context(user,c=>permission(c,org,'manage'));const result=await processPush(org,{budgetMs:20000});if(process.env.VERCEL&&pushReady())waitUntil(processPush(org).catch(()=>{}));return send(result);}
  if(route==='permissions'&&['GET','POST'].includes(method)){const b=method==='POST'?await body(req):null;return send(await context(user,c=>permissions(c,org,user.id,b)));}
- if(route==='reports'&&method==='GET')return send(await asUser(user.id,c=>reports(c,org,u.searchParams.get('kind')||'profit_loss',u.searchParams.get('from')||'0001-01-01',u.searchParams.get('to')||'9999-12-31')));
+ if(route==='reports'&&method==='GET'){const [from,to]=reportWindow(u.searchParams.get('from'),u.searchParams.get('to'));return send(await asUser(user.id,c=>reports(c,org,u.searchParams.get('kind')||'profit_loss',from,to)));}
  if(route==='dashboard'&&method==='GET')return send(await asUser(user.id,async c=>{const result={units:{total:0,occupied:0,vacant:0,maintenance:0,owned:0,rented:0},invoices:{total:0},receipts:{total:0},tickets:{total:0}};try{const u=await c.query('select count(*)::int total,count(*) filter(where status in (\'occupied\',\'owned\') or coalesce(nullif(to_jsonb(units.*)->>\'ownership_type\',\'\'),\'rental\')=\'owned\' or id in (select unit_id from ownerships where org_id=$1))::int occupied,count(*) filter(where status=\'vacant\' and coalesce(nullif(to_jsonb(units.*)->>\'ownership_type\',\'\'),\'rental\')<>\'owned\' and id not in (select unit_id from ownerships where org_id=$1))::int vacant,count(*) filter(where status=\'maintenance\')::int maintenance from units where org_id=$1',[org]);if(u.rows[0])Object.assign(result.units,u.rows[0]);try{const extra=await c.query('select count(*) filter(where status=\'owned\' or coalesce(nullif(to_jsonb(units.*)->>\'ownership_type\',\'\'),\'rental\')=\'owned\' or id in (select unit_id from ownerships where org_id=$1))::int owned,count(*) filter(where status=\'occupied\' or id in (select unit_id from leases where org_id=$1 and status=\'active\'))::int rented from units where org_id=$1',[org]);if(extra.rows[0])Object.assign(result.units,extra.rows[0]);}catch{}}catch{}try{const inv=await c.query("select coalesce(sum(amount),0) total from invoices where org_id=$1 and status<>'draft'",[org]);if(inv.rows[0])result.invoices=inv.rows[0];}catch{}try{const rec=await c.query('select coalesce(sum(amount),0) total from receipts where org_id=$1',[org]);if(rec.rows[0])result.receipts=rec.rows[0];}catch{}try{const tic=await c.query("select count(*)::int total from tickets where org_id=$1 and status not in ('closed','resolved')",[org]);if(tic.rows[0])result.tickets=tic.rows[0];}catch{}return result;}));
  if(route==='accounting_periods'&&method==='POST')return send(await context(user,async c=>createPeriod(c,org,await body(req))),201);
  if(route==='recurring_charges/generate'&&method==='POST'){const b=await body(req);return send(await context(user,c=>generate(c,org,user.id,b.through)));}
@@ -93,7 +104,7 @@ export default async function handler(req,res){
  if(route==='members'&&method==='POST'){
  const b=await body(req);if(!['admin','manager','accountant','technician','resident','viewer'].includes(b.role))throw fail('Invalid role');
  return send(await context(user,async c=>{if(!(await c.query("select 1 from private.memberships where org_id=$1 and user_id=$2 and role='admin'",[org,user.id])).rows.length)throw fail('Administrator required',403);
- const target=(await c.query('select id from private.users where email=$1',[String(b.email).trim().toLowerCase()])).rows[0];if(!target)throw fail('User must create an account first',404);if(target.id===user.id)throw fail('Cannot change your own role');if(b.role!=='admin'&&(await c.query('select 1 from private.platform_owners where user_id=$1',[target.id])).rows.length)throw fail('App owner must retain administration access',403);
+ const target=(await c.query('select id from private.user_by_email($1,$2)',[org,String(b.email).trim().toLowerCase()])).rows[0];if(!target)throw fail('User must create an account first',404);if(target.id===user.id)throw fail('Cannot change your own role');if(b.role!=='admin'&&(await c.query('select private.is_platform_owner($1,$2) owned',[org,target.id])).rows[0].owned)throw fail('App owner must retain administration access',403);
  await c.query('insert into private.memberships values($1,$2,$3) on conflict(org_id,user_id) do update set role=excluded.role',[org,target.id,b.role]);
  if(b.party_id){const changed=await c.query('update parties set user_id=$1 where org_id=$2 and id=$3 returning id',[target.id,org,b.party_id]);if(!changed.rows.length)throw fail('Party not found',404);}
  await c.query("insert into audit_logs(org_id,actor_id,entity,entity_id,action) values($1,$2,'memberships',$3,$4)",[org,user.id,target.id,'role:'+b.role]);return {ok:true};}));
@@ -117,7 +128,7 @@ export default async function handler(req,res){
  if(entity==='properties'&&id&&action==='units_batch'&&method==='POST'){const b=await body(req);return send(await context(user,c=>generateUnitsBatch(c,org,user.id,id,b)),201);}
  if(entity==='properties'&&id&&action==='transfer_funds'&&method==='POST'){const b=await body(req);return send(await context(user,c=>transferWithinTower(c,org,user.id,id,b.from_account_id,b.to_account_id,b.amount,b.note)),200);}
  if(entity==='properties'&&id&&action==='archive'&&method==='POST')return send(await context(user,c=>archiveTower(c,org,user.id,id)),200);
- if(entity==='properties'&&id&&!action&&method==='DELETE')return send(await context(user,c=>deleteTowerSafely(c,org,user.id,id,u.searchParams.get('force')==='true')),200);
+ if(entity==='properties'&&id&&!action&&method==='DELETE')return send(await serviceContext(user,c=>deleteTowerSafely(c,org,user.id,id,u.searchParams.get('force')==='true')),200);
  if(entity==='properties'&&id&&action==='backup'&&method==='GET')return send(await context(user,c=>exportTowerBackup(c,org,user.id,id)),200);
  if(entity==='properties'&&id&&action==='transfer_management'&&method==='POST'){const b=await body(req);return send(await context(user,c=>initiateTowerTransfer(c,org,user.id,id,b.target_email,b.notes)),201);}
  if(entity==='management_transfers'&&id&&action==='respond'&&method==='POST'){const b=await body(req);return send(await context(user,c=>respondTowerTransfer(c,org,user.id,id,b.accept)),200);}
@@ -162,7 +173,7 @@ export default async function handler(req,res){
           ? await c.query(`update public.${entity} set ${currentKeys.map((k,i)=>`${k}=$${i+3}`).join(',')} where org_id=$1 and id=$2 returning *`,[org,id,...vals])
           : await c.query(`insert into public.${entity}(org_id,${currentKeys.join(',')}) values($1,${currentKeys.map((_,i)=>'$'+(i+2)).join(',')}) returning *`,[org,...vals]);
       }catch(err){
-        if(err.code==='42703'){
+        if(err.code==='42703'&&process.env.NODE_ENV!=='production'){
           const m=err.message.match(/column "([^"]+)"/);
           const col=m?m[1]:null;
           if(col&&currentKeys.includes(col)){
@@ -182,5 +193,5 @@ export default async function handler(req,res){
  return send(await (['invoices','expenses','recurring_charges','maintenance_plans'].includes(entity)?context(user,work):asUser(user.id,work)),id?200:201);
  }
  throw fail('Not found',404);
- }catch(e){const status=e.status||({'23505':409,'23503':400,'23514':400,'23502':400,'22001':400,'22P02':400,'22007':400,'42501':403,'P0001':400})[e.code]||500;if(status===500&&process.env.NODE_ENV!=='test')console.error('[API 500 Error]:', e);send({error:(status===500&&process.env.NODE_ENV==='production')?(e.message||'Internal error'):e.message,code:e.code||null},status);}
+ }catch(e){const status=e.status||({'23505':409,'23503':400,'23514':400,'23502':400,'22001':400,'22P02':400,'22007':400,'42501':403,'P0001':400})[e.code]||500;if(status===500&&process.env.NODE_ENV!=='test')console.error(JSON.stringify({event:'api_500',requestId,route,wireMethod:httpMethod,method,code:e.code||null,message:String(e.message||'').slice(0,300)}));send({error:status===500&&process.env.NODE_ENV==='production'?'Internal server error':e.message,code:status===500&&process.env.NODE_ENV==='production'?null:(e.code||null)},status);}
 }

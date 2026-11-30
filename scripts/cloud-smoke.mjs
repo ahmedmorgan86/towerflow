@@ -17,7 +17,7 @@ try{
  await c.query('reset role');await c.query("select set_config('app.user_id',$1,true)",[b]);await c.query('set local role towerflow_client');
  assert.equal((await c.query('select count(*)::int n from properties where id=$1',[p.id])).rows[0].n,0);
  await c.query('reset role');await c.query("select set_config('app.user_id',$1,true)",[a]);
- for(const [code,kind]of [['1100','asset'],['1200','asset'],['4000','income'],['5000','expense']])await c.query('insert into accounts(org_id,code,name,kind) values($1,$2,$2,$3)',[oa,code,kind]);
+ for(const [code,kind]of [['1100','asset'],['1200','asset'],['4000','income'],['5000','expense']])await c.query('insert into accounts(org_id,code,name,kind) values($1,$2,$2,$3) on conflict(org_id,code) do nothing',[oa,code,kind]);
  const party=(await c.query("insert into parties(org_id,name,kind) values($1,'Cloud tenant','tenant') returning id",[oa])).rows[0];
  const invoice=(await c.query("insert into invoices(org_id,party_id,number,description,amount,due_date) values($1,$2,'CLOUD-ROLLBACK','Cloud test',100.25,current_date) returning id",[oa,party.id])).rows[0];
  await issue(c,oa,a,invoice.id);await collect(c,oa,a,invoice.id,'40.10','CLOUD-1');await collect(c,oa,a,invoice.id,'60.15','CLOUD-2');

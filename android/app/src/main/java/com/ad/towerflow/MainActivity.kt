@@ -1,6 +1,7 @@
 package com.ad.towerflow
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
@@ -17,6 +18,7 @@ import android.app.NotificationManager
 import com.google.firebase.messaging.FirebaseMessaging
 import android.app.Activity
 import android.app.AlertDialog
+import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputType
@@ -44,6 +46,8 @@ class MainActivity : Activity() {
     private var base = "https://towerflow.vercel.app"
     private var member = JSONObject()
     private var pendingNotifications = false
+    private var pendingNotificationOrg = ""
+    private var pushPermissionShowResult = false
     private var avatar: String? = null
     private var org = ""
     private var role = ""
@@ -206,7 +210,8 @@ class MainActivity : Activity() {
         base = getPreferences(0).getString("base", "https://towerflow.vercel.app") ?: "https://towerflow.vercel.app"
         arabic = getPreferences(0).getBoolean("arabic", true)
         dark = getPreferences(0).getBoolean("dark", false)
-        token = getPreferences(0).getString("session_token", "") ?: ""
+        SecureStore.migrateLegacy(this, getPreferences(0))
+        token = SecureStore.get(this, SecureStore.KEY_TOKEN)
         if (token.isNotEmpty()) {
             scaffold(text("جاري التحميل...", "Loading..."))
             card {
@@ -225,6 +230,7 @@ class MainActivity : Activity() {
         }
         handleAuth(intent)
         pendingNotifications = intent?.extras?.getBoolean("open_notifications", false) == true || intent?.hasExtra("notification_id") == true
+        pendingNotificationOrg = intent?.getStringExtra("notification_org").orEmpty()
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel("towerflow_residents", "TowerFlow · رسائل السكان", NotificationManager.IMPORTANCE_HIGH)
         )
@@ -453,6 +459,7 @@ class MainActivity : Activity() {
 
             val logoView = ImageView(this).apply {
                 setImageResource(R.drawable.towerflow_logo)
+                contentDescription = text("شعار TowerFlow", "TowerFlow logo")
                 layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply {
                     marginEnd = dp(10)
                 }
@@ -815,8 +822,7 @@ class MainActivity : Activity() {
                     }
                     val code = connection.responseCode
                     if (code == 401) {
-                        token = ""
-                        getPreferences(0).edit().remove("session_token").apply()
+                        clearLocalSession()
                         runOnUiThread {
                             if (!isFinishing && !isDestroyed) {
                                 login()
@@ -853,6 +859,16 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun clearLocalSession() {
+        token = ""
+        org = ""
+        SecureStore.remove(this, SecureStore.KEY_TOKEN)
+        SecureStore.remove(this, SecureStore.KEY_VERIFIER)
+        PushRegistration.clearDeviceToken(this)
+        FirebaseMessaging.getInstance().deleteToken().addOnCompleteListener { PushRegistration.clearDeviceToken(this) }
+        getSystemService(NotificationManager::class.java).cancelAll()
+    }
+
     private fun login(register: Boolean = false) {
         scaffold(text(if (register) "إنشاء حساب ومؤسسة" else "تسجيل الدخول", if (register) "Create Account" else "Sign In"))
 
@@ -874,6 +890,7 @@ class MainActivity : Activity() {
         // Center Logo Badge (Exact Website Logo Vector)
         val symbolBadge = ImageView(this).apply {
             setImageResource(R.drawable.towerflow_logo)
+            contentDescription = text("شعار TowerFlow", "TowerFlow logo")
             layoutParams = LinearLayout.LayoutParams(dp(58), dp(58)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 bottomMargin = dp(12)
@@ -969,14 +986,18 @@ class MainActivity : Activity() {
             setOnClickListener {
                 try {
                     val uri = URI(base)
-                    require(uri.scheme in listOf("http", "https") && !uri.host.isNullOrEmpty()) { "A valid HTTP/HTTPS origin is required" }
-                    base = uri.toString().trimEnd('/')
+                    val host = uri.host.orEmpty().lowercase()
+                    val localDebug = host == "localhost" || host == "10.0.2.2"
+                    val cleanOrigin = uri.rawPath.isEmpty() && uri.rawQuery.isNullOrEmpty() && uri.rawFragment.isNullOrEmpty() && uri.userInfo.isNullOrEmpty()
+                    require((uri.scheme == "https" && host.isNotEmpty() || localDebug && uri.scheme == "http") && cleanOrigin) { "Use an HTTPS server origin (localhost is allowed for development)" }
+                    base = (uri.scheme + "://" + uri.authority).trimEnd('/')
                     getPreferences(0).edit().putString("base", base).apply()
                     val payload = JSONObject().put("email", email.text.toString().trim()).put("password", pass.text.toString())
                     if (register) payload.put("name", name?.text.toString().trim()).put("organization", organization?.text.toString().trim())
                     call("auth/" + if (register) "register" else "login", "POST", payload) { raw ->
                         token = JSONObject(raw).getString("token")
-                        getPreferences(0).edit().putString("session_token", token).apply()
+                        SecureStore.put(this@MainActivity, SecureStore.KEY_TOKEN, token)
+                        SecureStore.remove(this@MainActivity, SecureStore.KEY_VERIFIER)
                         pass.text.clear()
                         loadMe()
                     }
@@ -1112,15 +1133,32 @@ class MainActivity : Activity() {
         screen.addView(versionFooter)
     }
 
+    /** Selects the workspace targeted by an FCM tap, if it is still available. */
+    private fun applyNotificationOrg(): Boolean {
+        if (pendingNotificationOrg.isEmpty()) return false
+        val requested = pendingNotificationOrg
+        pendingNotificationOrg = ""
+        val match = (0 until organizations.length())
+            .map { organizations.getJSONObject(it) }
+            .firstOrNull { it.optString("id") == requested }
+            ?: return false
+        org = match.getString("id")
+        role = match.getString("role")
+        return true
+    }
+
     private fun loadMe() {
         call("me") { raw ->
             member = JSONObject(raw).getJSONObject("user")
             organizations = JSONObject(raw).getJSONArray("organizations")
             if (organizations.length() > 0) {
-                val o = organizations.getJSONObject(0)
-                org = o.getString("id")
-                role = o.getString("role")
-                registerPush()
+                // A notification tap can target a different workspace than the last one used.
+                if (!applyNotificationOrg()) {
+                    val o = organizations.getJSONObject(0)
+                    org = o.getString("id")
+                    role = o.getString("role")
+                }
+                ensurePushPermission()
                 if (pendingNotifications) {
                     pendingNotifications = false
                     listing("notifications")
@@ -1228,8 +1266,43 @@ class MainActivity : Activity() {
         return container
     }
 
+    private fun openCameras() {
+        call("cameras", onError = { error(it) }) { raw ->
+            try {
+                val cameras = JSONObject(raw).optJSONArray("cameras") ?: JSONArray()
+                if (cameras.length() == 0) {
+                    error(IllegalStateException(text("لا توجد كاميرات ممنوحة لحسابك", "No cameras are granted to your account")))
+                    return@call
+                }
+                val labels = (0 until cameras.length()).map { index ->
+                    val camera = cameras.getJSONObject(index)
+                    listOf(camera.optString("name"), camera.optString("location"), camera.optString("vendor"))
+                        .filter { it.isNotBlank() }.joinToString(" · ")
+                }
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle(text("كاميرات العقار", "Building cameras"))
+                    .setItems(labels.toTypedArray()) { _, which ->
+                        val camera = cameras.getJSONObject(which)
+                        if (!camera.optBoolean("enabled", true)) {
+                            error(IllegalStateException(text("هذه الكاميرا معطّلة", "This camera is disabled")))
+                            return@setItems
+                        }
+                        startActivity(Intent(this@MainActivity, CameraPlayerActivity::class.java)
+                            .putExtra("origin", base)
+                            .putExtra("token", token)
+                            .putExtra("camera", camera.getString("id"))
+                            .putExtra("org", org)
+                            .putExtra("arabic", arabic))
+                    }
+                    .setNegativeButton(text("إلغاء", "Cancel"), null)
+                    .show()
+            } catch (e: Exception) { error(e) }
+        }
+    }
+
     private fun home() {
         scaffold(text("خزينة وصندوق العمارة", "Building Sandok & Dashboard"))
+        primaryButton(text("🎥 كاميرات العقار", "🎥 Building cameras")) { openCameras() }
 
         val currentOrgName = if (organizations.length() > 0) {
             (0 until organizations.length()).firstOrNull { organizations.getJSONObject(it).getString("id") == org }
@@ -3721,7 +3794,7 @@ class MainActivity : Activity() {
         SecureRandom().nextBytes(bytes)
         val verifier = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
         val proof = Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
-        getPreferences(0).edit().putString("oauth_verifier", verifier).apply()
+        SecureStore.put(this, SecureStore.KEY_VERIFIER, verifier)
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(base + "/api/auth/google/start?client=android&challenge=" + proof)))
         } catch (e: Exception) {
@@ -3732,21 +3805,34 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        pendingNotificationOrg = intent.getStringExtra("notification_org").orEmpty()
         handleAuth(intent)
-        if ((intent.hasExtra("open_notifications") || intent.hasExtra("notification_id")) && token.isNotEmpty()) {
-            listing("notifications")
+        if (token.isNotEmpty()) {
+            applyNotificationOrg()
+            if (intent.hasExtra("open_notifications") || intent.hasExtra("notification_id")) {
+                listing("notifications")
+            }
         }
     }
 
     private fun handleAuth(intent: Intent?) {
         val uri = intent?.data ?: return
         if (uri.scheme != "towerflow" || uri.host != "auth") return
-        val code = uri.getQueryParameter("code") ?: return
-        val verifier = getPreferences(0).getString("oauth_verifier", null) ?: return
-        getPreferences(0).edit().remove("oauth_verifier").apply()
-        call("auth/mobile/exchange", "POST", JSONObject().put("code", code).put("verifier", verifier)) { raw ->
+        val code = uri.getQueryParameter("code")
+        if (code.isNullOrEmpty()) {
+            // Failed, cancelled or expired OAuth callback: never reuse the verifier.
+            SecureStore.remove(this, SecureStore.KEY_VERIFIER)
+            return
+        }
+        val verifier = SecureStore.get(this, SecureStore.KEY_VERIFIER)
+        if (verifier.isEmpty()) return
+        SecureStore.remove(this, SecureStore.KEY_VERIFIER)
+        call("auth/mobile/exchange", "POST", JSONObject().put("code", code).put("verifier", verifier), onError = {
+            SecureStore.remove(this, SecureStore.KEY_VERIFIER)
+            error(it)
+        }) { raw ->
             token = JSONObject(raw).getString("token")
-            getPreferences(0).edit().putString("session_token", token).apply()
+            SecureStore.put(this, SecureStore.KEY_TOKEN, token)
             loadMe()
         }
     }
@@ -3760,6 +3846,7 @@ class MainActivity : Activity() {
                 val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                 screen.addView(ImageView(this).apply {
                     setImageBitmap(bitmap)
+                    contentDescription = text("صورة الملف الشخصي", "Profile picture")
                     adjustViewBounds = true
                 }, LinearLayout.LayoutParams(dp(100), dp(100)))
             } catch (_: Exception) {}
@@ -3776,12 +3863,25 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Ask on Android 13+ before touching FCM; denial simply keeps the app usable. */
+    private fun ensurePushPermission(showResult: Boolean = false) {
+        pushPermissionShowResult = showResult
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 301)
+            return
+        }
+        registerPush(showResult)
+    }
+
     private fun registerPush(showResult: Boolean = false) {
         FirebaseMessaging.getInstance().token.addOnSuccessListener { device ->
-            getSharedPreferences("push_device", MODE_PRIVATE).edit().putString("token", device).apply()
+            PushRegistration.saveDeviceToken(this, device)
             if (token.isNotEmpty()) {
-                call("push/devices", "POST", JSONObject().put("token", device), onError = {}) {
-                    if (showResult) Toast.makeText(this, text("تم تفعيل الإشعارات بنجاح", "Notifications enabled successfully"), Toast.LENGTH_SHORT).show()
+                // Same registration path used by onNewToken for rotated device tokens.
+                PushRegistration.register(this, device, token) { ok ->
+                    if (ok && showResult && !isFinishing && !isDestroyed) {
+                        Toast.makeText(this, text("تم تفعيل الإشعارات بنجاح", "Notifications enabled successfully"), Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         }
@@ -3790,22 +3890,25 @@ class MainActivity : Activity() {
     @Deprecated("Platform permission callback compatibility")
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 301 && grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) registerPush(true)
+        if (requestCode == 301 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            registerPush(pushPermissionShowResult)
+        }
+        // Denied: skip push registration; notifications remain off but the app works.
     }
 
     private fun disablePushAndLogout() {
-        val device = getSharedPreferences("push_device", MODE_PRIVATE).getString("token", null)
+        val device = PushRegistration.deviceToken(this)
+        SecureStore.remove(this, SecureStore.KEY_VERIFIER)
         fun finishLogout() {
             fun doClear() {
-                token = ""
-                org = ""
-                getPreferences(0).edit().remove("session_token").apply()
-                getSystemService(NotificationManager::class.java).cancelAll()
+                clearLocalSession()
                 login()
             }
             call("auth/logout", "POST", JSONObject(), onError = { doClear() }) { doClear() }
         }
-        if (device != null) call("push/devices/remove", "POST", JSONObject().put("token", device)) { finishLogout() } else finishLogout()
+        if (device != null) {
+            call("push/devices/remove", "POST", JSONObject().put("token", device), onError = { finishLogout() }) { finishLogout() }
+        } else finishLogout()
     }
 
     override fun onDestroy() {

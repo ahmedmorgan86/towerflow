@@ -6,7 +6,7 @@ import {PGlite} from '@electric-sql/pglite';
 import handler from '../api/index.mjs';
 let db,server,base,alice,bob,org,property,party,invoice;
 async function request(path,method='GET',data,cookie,origin){const r=await fetch(base+'/api/'+path,{method,headers:{'Content-Type':'application/json',...(cookie?{cookie}:{}),...(origin?{origin}:{})},body:data?JSON.stringify(data):undefined});return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]};}
-before(async()=>{db=new PGlite();await db.waitReady;for(const f of ['schema.sql','002_workflows.sql','003_read_permissions.sql','004_platform.sql','005_identity.sql','006_owner_push.sql','007_master_system.sql','008_units_ownership_and_fixes.sql','009_unit_number.sql','010_cameras.sql','011_mulakhub_sandok_instapay.sql'])await db.exec(await readFile(new URL('../db/'+f,import.meta.url),'utf8'));globalThis.towerflowLocalDB={transaction:fn=>db.transaction(tx=>fn({query:(s,p)=>tx.query(s,p)}))};server=http.createServer(handler);await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port;process.env.APP_ORIGIN=base;});
+before(async()=>{db=new PGlite();await db.waitReady;for(const f of ['schema.sql','002_workflows.sql','003_read_permissions.sql','004_platform.sql','005_identity.sql','006_owner_push.sql','007_master_system.sql','008_units_ownership_and_fixes.sql','009_unit_number.sql','010_cameras.sql','011_mulakhub_sandok_instapay.sql','012_rls_hardening.sql'])await db.exec(await readFile(new URL('../db/'+f,import.meta.url),'utf8'));globalThis.towerflowLocalDB={transaction:fn=>db.transaction(tx=>fn({query:(s,p)=>tx.query(s,p)}))};server=http.createServer(handler);await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port;process.env.APP_ORIGIN=base;});
 after(async()=>{await new Promise(r=>server.close(r));await db.close();delete globalThis.towerflowLocalDB;delete process.env.APP_ORIGIN;});
 test('API: health queries the real PostgreSQL engine',async()=>{const r=await request('health');assert.equal(r.status,200);assert.equal(r.data.database,'ready');assert.equal(r.data.ai,false);});
 test('API: unauthenticated requests are denied',async()=>assert.equal((await request('properties?org=00000000-0000-0000-0000-000000000000')).status,401));
@@ -14,6 +14,7 @@ test('API: cross-origin registration is denied',async()=>assert.equal((await req
 test('API: registration creates isolated organization and secure cookie',async()=>{const r=await request('auth/register','POST',{email:'alice@example.test',password:'test-password-123',name:'Alice',organization:'Organization A'});assert.equal(r.status,201);assert.ok(r.cookie);assert.equal(r.data.token,undefined);alice=r.cookie;const m=await request('me','GET',null,alice);org=m.data.organizations[0].id;assert.equal(m.data.organizations[0].role,'admin');const accounts=await request('accounts?org='+org,'GET',null,alice);assert.equal(accounts.data.length,4);});
 test('API: property creation persists and is listed',async()=>{const p=await request('properties?org='+org,'POST',{name:'Tower A',address:'Cairo'},alice);assert.equal(p.status,201);property=p.data.id;assert.equal((await request('properties?org='+org,'GET',null,alice)).data[0].name,'Tower A');});
 test('API: second user cannot see or change first workspace',async()=>{bob=(await request('auth/register','POST',{email:'bob@example.test',password:'test-password-456',name:'Bob',organization:'Organization B'})).cookie;assert.deepEqual((await request('properties?org='+org,'GET',null,bob)).data,[]);assert.equal((await request('properties?org='+org,'POST',{name:'Forged'},bob)).status,403);});
+test('API: support tickets cannot be attributed to another organization',async()=>{const otherOrg=(await request('me','GET',null,bob)).data.organizations[0].id;const r=await request('support_tickets','POST',{org_id:otherOrg,title:'Cross-tenant attempt',description:'Must stay in caller workspace'},alice);assert.equal(r.status,201);assert.notEqual(r.data.org_id,otherOrg);assert.equal(r.data.org_id,org);const stored=(await db.query('select org_id from support_tickets where id=$1',[r.data.id])).rows[0];assert.equal(stored.org_id,org);});
 test('API: invoice issuance and partial collection update reports',async()=>{const p=await request('parties?org='+org,'POST',{name:'Tenant',kind:'tenant'},alice);party=p.data.id;const i=await request('invoices?org='+org,'POST',{party_id:party,number:'INV-TEST',description:'Rent',amount:'1000.25',due_date:'2026-11-01'},alice);assert.equal(i.status,201);invoice=i.data.id;assert.equal((await request('invoices/'+invoice+'/issue?org='+org,'POST',{},alice)).status,200);const collect=await request('invoices/'+invoice+'/collect?org='+org,'POST',{amount:'500.10',reference:'RC-API-1'},alice);assert.equal(collect.status,200);const report=await request('trial_balance?org='+org,'GET',null,alice);assert.equal(report.status,200);assert.equal(report.data.reduce((s,x)=>s+Number(x.debit),0),report.data.reduce((s,x)=>s+Number(x.credit),0));});
 test('API: overpayment is rejected with no extra receipt',async()=>{assert.equal((await request('invoices/'+invoice+'/collect?org='+org,'POST',{amount:'999',reference:'BAD'},alice)).status,400);assert.equal((await request('receipts?org='+org,'GET',null,alice)).data.length,1);});
 test('API: audit events are generated by actual writes',async()=>{const r=await request('audit_logs?org='+org,'GET',null,alice);assert.ok(r.data.some(x=>x.entity==='invoices'));});
@@ -85,6 +86,7 @@ test('API: properties and units support InstaPay, E-Wallets, and occupancy state
   assert.equal(uRes.data.resident_phone, '01122334455');
 
   // 3. Quick collect with payment_channel='instapay'
+  await request('units/'+uRes.data.id+'/assign-resident?org='+org, 'POST', {name:'Instapay Tenant',kind:'tenant'}, alice);
   const qc = await request('collections/quick-collect?org='+org, 'POST', {
     unit_id: uRes.data.id,
     amount: '400.00',
@@ -107,4 +109,19 @@ test('API: properties and units support InstaPay, E-Wallets, and occupancy state
   assert.equal(found.paid_amount, '400.00');
 });
 test('API: logout revokes session immediately',async()=>{assert.equal((await request('auth/logout','POST',{},alice)).status,200);assert.equal((await request('me','GET',null,alice)).status,401);});
-test('API: valid login works and wrong password is rejected',async()=>{assert.equal((await request('auth/login','POST',{email:'alice@example.test',password:'wrong-password-123'})).status,401);assert.equal((await request('auth/login','POST',{email:'alice@example.test',password:'test-password-123'})).status,200);});
+test('API: valid login works and wrong password is rejected',async()=>{assert.equal((await request('auth/login','POST',{email:'alice@example.test',password:'wrong-password-123'})).status,401);const login=await request('auth/login','POST',{email:'alice@example.test',password:'test-password-123'});assert.equal(login.status,200);alice=login.cookie;});
+test('API: method override cannot bypass the origin guard',async()=>{const r=await fetch(base+'/api/auth/login',{method:'GET',headers:{'Content-Type':'application/json','x-http-method-override':'POST',origin:'https://evil.example'}});assert.equal(r.status,403);});
+test('API: malformed session cookies are rejected',async()=>assert.equal((await request('me','GET',null,'tf_session=not-a-valid-token')).status,401));
+test('API: oversized request bodies are rejected',async()=>{const r=await fetch(base+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'x@example.test',password:'x'.repeat(800000)})});assert.equal(r.status,413);});
+test('API: every response carries a request identifier',async()=>{const r=await fetch(base+'/api/health');assert.match(r.headers.get('x-request-id')||'',/^[a-z0-9-]{1,64}$/i);});
+test('API: support access grants are requested with the correct argument order',async()=>{const ticket=await request('support_tickets','POST',{title:'Temporary access check',description:'Needs a scoped grant'},alice);assert.equal(ticket.status,201);const r=await request('support_grants/request','POST',{ticket_id:ticket.data.id,hours:2},alice);assert.equal(r.status,201);assert.equal(r.data.status,'requested');assert.equal(r.data.org_id,org);});
+test('API: report windows are bounded and security headers are present',async()=>{
+  const tooWide=await request('reports?org='+org+'&kind=profit_loss&from=1900-01-01&to=2026-12-31','GET',null,alice);
+  assert.equal(tooWide.status,400);
+  assert.match(tooWide.data.error||'',/100 years/i);
+  const badRange=await request('reports?org='+org+'&kind=profit_loss&from=2026-12-31&to=2026-01-01','GET',null,alice);
+  assert.equal(badRange.status,400);
+  const r=await fetch(base+'/api/health');
+  assert.equal(r.headers.get('x-frame-options'),'DENY');
+  assert.match(r.headers.get('content-security-policy')||'',/default-src 'none'/);
+});

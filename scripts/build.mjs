@@ -1,7 +1,8 @@
-import {mkdir,cp,readFile,writeFile} from 'node:fs/promises';
+import {mkdir,cp,readFile,readdir,writeFile,rm} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import pg from 'pg';
 
+await rm('dist',{recursive:true,force:true});
 await mkdir('dist',{recursive:true});
 await mkdir('web/vendor',{recursive:true});
 await cp('node_modules/hls.js/dist/hls.mjs','web/vendor/hls.mjs');
@@ -12,10 +13,10 @@ if (existsSync('release/TowerFlow-latest.apk')) {
 }
 
 // Refresh sql-bundle.mjs to keep runtime migrations self-contained
-const files = ['schema.sql','002_workflows.sql','003_read_permissions.sql','004_platform.sql','005_identity.sql','006_owner_push.sql','007_master_system.sql','008_units_ownership_and_fixes.sql','009_unit_number.sql','010_cameras.sql','011_mulakhub_sandok_instapay.sql'];
+const files = ['schema.sql',...(await readdir(new URL('../db/',import.meta.url))).filter(f=>/^\d+_.*\.sql$/.test(f)).sort()];
 const bundle = {};
 for (const f of files) {
-  bundle[f] = await readFile(new URL('../db/'+f, import.meta.url), 'utf8');
+  bundle[f] = (await readFile(new URL('../db/'+f, import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 }
 await writeFile(new URL('../lib/sql-bundle.mjs', import.meta.url), '// Auto-generated bundle of database migrations\nexport const sqlBundle = ' + JSON.stringify(bundle, null, 2) + ';\n', 'utf8');
 

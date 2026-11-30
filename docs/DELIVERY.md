@@ -1,5 +1,7 @@
 # TowerFlow 0.4.0 · 25 October 2026
 
+> historical delivery report — retained for traceability. Current release notes are in [README.md](../README.md); current automated coverage is in [ACCEPTANCE.md](ACCEPTANCE.md). The APK hash below refers to the 0.4.0 artifact and must not be applied to the current APK.
+
 Web: https://towerflow.vercel.app
 Private source: https://github.com/ahmedmorgan86/towerflow
 

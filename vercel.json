@@ -23,7 +23,7 @@
         },
         {
           "key": "Content-Disposition",
-          "value": "attachment; filename=\"TowerFlow-latest.apk\""
+          "value": "attachment; filename=\"TowerFlow-v0.10.0.apk\""
         },
         {
           "key": "Cache-Control",
@@ -52,10 +52,5 @@
         }
       ]
     }
-  ],
-  "git": {
-    "deploymentEnabled": {
-      "feature/camera-integrations": false
-    }
-  }
+  ]
 }

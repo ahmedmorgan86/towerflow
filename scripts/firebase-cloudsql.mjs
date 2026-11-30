@@ -33,8 +33,9 @@ To connect TowerFlow to Google Cloud SQL for PostgreSQL under your Firebase proj
    - Go to Cloud SQL -> Instances -> Create Instance -> PostgreSQL (v15 or v16).
    - Set instance ID (e.g., 'towerflow-db') and an admin password.
    - Under Connections:
-     * Add Authorized Networks (your IP or Vercel outbound IPs: 0.0.0.0/0 with password & SSL enabled).
-     * Or use Google Cloud SQL Auth Proxy.
+     * Add Authorized Networks limited to your IP or Vercel outbound IPs.
+       Do not use 0.0.0.0/0 outside a short, controlled setup window.
+     * Prefer the Cloud SQL Auth Proxy or private IP when available.
 
 2. Create Database & User:
    - Database name: 'towerflow'
@@ -43,26 +44,26 @@ To connect TowerFlow to Google Cloud SQL for PostgreSQL under your Firebase proj
 3. Set your DATABASE_URL in .env.local:
    DATABASE_URL=postgres://towerflow:<PASSWORD>@<CLOUD_SQL_PUBLIC_IP>:5432/towerflow?sslmode=require
 
-4. Run this script to automatically install all 7 migrations and verify:
+4. Run this script to automatically install all migrations and verify:
    npm run db:cloudsql
 ========================================================================
 `);
-  process.exit(0);
+  process.exit(1);
 }
 
 console.log('Connecting to Firebase Cloud SQL PostgreSQL database...');
 const client = new pg.Client({
   connectionString,
-  ssl: { rejectUnauthorized: false }
+  ssl: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'false' ? { rejectUnauthorized: false } : true
 });
 
 try {
   await client.connect();
   console.log('✓ Successfully connected to PostgreSQL engine.');
 
-  console.log('Applying all migrations (schema.sql -> 008_units_ownership_and_fixes.sql)...');
+  console.log('Applying all migrations (schema.sql -> 012_rls_hardening.sql)...');
   await migrate(client);
-  console.log('✓ All 8 migrations installed and verified.');
+  console.log('✓ All migrations installed and verified.');
 
   const res = await client.query(`
     select 
@@ -140,7 +141,7 @@ try {
     console.log('\nMigrating data from SOURCE_DB_URL to Firebase Cloud SQL...');
     const sourceClient = new pg.Client({
       connectionString: process.env.SOURCE_DB_URL.trim(),
-      ssl: { rejectUnauthorized: false }
+      ssl: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'false' ? { rejectUnauthorized: false } : true
     });
     await sourceClient.connect();
 

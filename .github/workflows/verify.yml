@@ -12,8 +12,27 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: npm audit --omit=dev --audit-level=moderate
       - run: npm test
       - run: npm run build
+      - name: Verify generated SQL bundle is committed
+        run: git diff --exit-code -- lib/sql-bundle.mjs
+      - run: node scripts/check-versions.mjs
+  gateway:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: gateway/package-lock.json
+      - run: npm ci
+        working-directory: gateway
+      - run: npm audit --omit=dev --audit-level=moderate
+        working-directory: gateway
+      - run: npm test
+        working-directory: gateway
   android-debug:
     runs-on: ubuntu-24.04
     steps:
@@ -24,7 +43,7 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;34.0.0'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
       - name: Make gradlew executable
         run: chmod +x android/gradlew

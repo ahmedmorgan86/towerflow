@@ -2,6 +2,7 @@ import {mountMessages} from './resident-messages.js';
 import {mountReports} from './reports.js';
 import {mountWorkflows} from './workflows.js';
 import {mountProfile} from './profile.js';
+import {mountCameras,cleanupCameras} from './cameras.js';
 import {icon,architecture} from './design.js';
 
 const $=s=>document.querySelector(s), escape=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
@@ -20,7 +21,7 @@ const words={
  payment_proofs:['إثباتات التحويل','Payment Proofs'],fines:['الغرامات والتأخير','Fines & Late Fees'],
  credit_balances:['الأرصدة الدائنة','Credit Balances'],expense_distributions:['توزيع المصروفات','Expense Distributions'],
  vendor_contracts:['عقود الخدمات والموردين','Vendor Contracts'],budgets:['الميزانيات التقديرية','Budgets'],
- support_tickets:['الدعم الفني','Support Tickets'],quick_collect:['سجّل تحصيل','Quick Collect'],
+ support_tickets:['الدعم الفني','Support Tickets'],cameras:['كاميرات العقار','Building cameras'],quick_collect:['سجّل تحصيل','Quick Collect'],
  quick_expense:['إضافة مصروف','Quick Expense'],quick_proof:['إرسال إثبات دفع','Submit Payment Proof'],
  transfer_funds:['تحويل بين حسابات البرج','Transfer Within Tower'],
  unit_number:['رقم الشقة','Apartment #'],name:['الاسم / المسمى','Name'],address:['العنوان','Address'],kind:['النوع','Type'],property_id:['العقار / البرج','Property / Tower'],
@@ -117,7 +118,7 @@ const iconNames={
  maintenance_plans:'tool',accounting_periods:'file',resident_messages:'bell',settings:'settings',
  profile:'people',notifications:'bell',announcements:'bell',audit_logs:'shield',members:'people',
  money_accounts:'wallet',payment_proofs:'check',fines:'clock',credit_balances:'wallet',
- expense_distributions:'chart',vendor_contracts:'file',budgets:'chart',support_tickets:'shield'
+ expense_distributions:'chart',vendor_contracts:'file',budgets:'chart',support_tickets:'shield',cameras:'shield'
 };
 
 const descriptions={
@@ -130,11 +131,12 @@ const descriptions={
  payment_proofs:['مراجعة واعتماد إثباتات التحويل المرسلة من السكان.','Review and verify resident payment slips.'],
  tickets:['متابعة بلاغات الصيانة لخدمات ومرافق البرج المشتركة.','Follow every maintenance request from first report to resolution.'],
  reports:['رؤية أوضح لحسابات الصندوق والمصروفات والتحصيل.','A clearer picture of your treasury and collections.'],
- support_tickets:['تواصل مع الدعم الفني وتتبع تذاكرك ومستجداتها.','Contact support and track your inquiries and tickets.']
+ support_tickets:['تواصل مع الدعم الفني وتتبع تذاكرك ومستجداتها.','Contact support and track your inquiries and tickets.'],
+  cameras:['عرض كاميرات العقار وإدارة صلاحيات المشاهدة حسب البث المصرّح به.','View building cameras and manage per-camera access.']
 };
 
 const localText=(ar,en)=>lang==='ar'?ar:en;
-function navigate(next){page=next;cache={};document.body.classList.remove('nav-open');render();}
+function navigate(next){if(page==='cameras'&&next!=='cameras')cleanupCameras();page=next;cache={};document.body.classList.remove('nav-open');render();}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-go]');if(b)navigate(b.dataset.go);
  const add=e.target.closest('[data-new]');if(add)editor(add.dataset.new);
@@ -176,18 +178,18 @@ document.addEventListener('click',async e=>{
 
 function auth(register=false){
  theme();document.body.classList.remove('nav-open');
- $('#app').innerHTML=`<main class="auth"><section class="auth-art">${brand()}<div class="auth-story"><div class="eyebrow">${localText('إدارة الأبراج والعمارات · اتحاد الشاغلين','TOWER & SANDOK SYSTEM')}</div><h1>${localText('صندوق وخزينة العمارة.<br>إدارة أسهل وتحصيل أسرع.','Smart Building Management.<br>Simple, direct & effortless.')}</h1><p class="story-desc">${localText('متابعة رصيد الخزينة، اشتراكات الشقق الشهرية، التحصيل اللحظي عبر إنستاباي والمحافظ الإلكترونية، والتواصل المباشر مع الملاك والسكان عبر واتساب.','Manage treasury balance, monthly dues, instant WhatsApp reminders, and InstaPay / E-Wallet payments.')}</p>${architecture()}<div class="auth-benefits"><span>${icon('check',15)}${localText('صندوق وخزينة العمارة','Building Sandok')}</span><span>${icon('check',15)}${localText('إنستاباي ومحافظ ذكية','InstaPay & Wallets')}</span><span>${icon('check',15)}${localText('تواصل واتساب مباشر','Instant WhatsApp')}</span></div><a href="/TowerFlow-latest.apk" download="TowerFlow-v0.9.0.apk" class="auth-app-badge"><span class="live-pulse-dot"></span>${icon('android',16)} <span>${localText('تطبيق أندرويد متاح الآن v0.9.0 (APK)','Native Android APK v0.9.0 Available')}</span></a></div><div class="foot">© Ahmed Morgan ${new Date().getFullYear()} · TowerFlow ${localText('لإدارة الأبراج','Tower Management')}</div></section><section class="auth-main"><div class="auth-mobile-brand">${brand()}</div><div class="auth-tools">${toggles()}</div><form id="authform"><div class="login-symbol">${icon(register?'building':'shield',24)}</div><h1>${localText(register?'ابدأ مع TowerFlow':'أهلًا بعودتك',register?'Your workspace starts here':'Welcome back')}</h1><p>${localText(register?'أنشئ حسابك لإدارة برجك وصندوق العمارة.':'سجّل دخولك لمتابعة صندوق العمارة والشقق والتحصيلات.',register?'Create an account to manage your tower and sandok.':'Sign in to manage your building and dues.')}</p>${register?`<label>${t('name')}<input name="name" required maxlength="160" autocomplete="name" placeholder="${localText('اسمك الكامل','Your full name')}"></label><label>${t('organization')}<input name="organization" required maxlength="160" autocomplete="organization" placeholder="${localText('اسم البرج أو اتحاد الشاغلين','Tower / HOA Name')}"></label>`:''}<label>${t('email')}<input name="email" type="email" required autocomplete="email" placeholder="name@company.com"></label><label>${localText('كلمة المرور','Password')}<input name="password" type="password" minlength="12" maxlength="128" required autocomplete="${register?'new-password':'current-password'}" placeholder="${localText('12 حرفًا على الأقل','At least 12 characters')}"></label><div class="error" id="autherror" role="alert"></div><button class="primary" type="submit">${t(register?'signup':'signin')}${icon('arrow',17)}</button><div class="auth-divider">${localText('أو','or')}</div><button type="button" class="google-button" id="google-login"><span aria-hidden="true">G</span>${localText('المتابعة باستخدام Google','Continue with Google')}</button><p id="google-note" class="muted" role="status"></p><div class="auth-switch"><span>${localText(register?'لديك حساب بالفعل؟':'ليس لديك حساب بعد؟',register?'Already have an account?':'New to TowerFlow?')}</span><button type="button" class="text-button" id="switchauth">${localText(register?'تسجيل الدخول':'إنشاء حساب',register?'Sign in':'Create an account')}</button></div><div class="app-download-card">
+ $('#app').innerHTML=`<main class="auth"><section class="auth-art">${brand()}<div class="auth-story"><div class="eyebrow">${localText('إدارة الأبراج والعمارات · اتحاد الشاغلين','TOWER & SANDOK SYSTEM')}</div><h1>${localText('صندوق وخزينة العمارة.<br>إدارة أسهل وتحصيل أسرع.','Smart Building Management.<br>Simple, direct & effortless.')}</h1><p class="story-desc">${localText('متابعة رصيد الخزينة، اشتراكات الشقق الشهرية، التحصيل اللحظي عبر إنستاباي والمحافظ الإلكترونية، والتواصل المباشر مع الملاك والسكان عبر واتساب.','Manage treasury balance, monthly dues, instant WhatsApp reminders, and InstaPay / E-Wallet payments.')}</p>${architecture()}<div class="auth-benefits"><span>${icon('check',15)}${localText('صندوق وخزينة العمارة','Building Sandok')}</span><span>${icon('check',15)}${localText('إنستاباي ومحافظ ذكية','InstaPay & Wallets')}</span><span>${icon('check',15)}${localText('تواصل واتساب مباشر','Instant WhatsApp')}</span></div><a href="/TowerFlow-latest.apk" download="TowerFlow-v0.10.0.apk" class="auth-app-badge"><span class="live-pulse-dot"></span>${icon('android',16)} <span>${localText('تطبيق أندرويد متاح الآن v0.10.0 (APK)','Native Android APK v0.10.0 Available')}</span></a></div><div class="foot">© Ahmed Morgan ${new Date().getFullYear()} · TowerFlow ${localText('لإدارة الأبراج','Tower Management')}</div></section><section class="auth-main"><div class="auth-mobile-brand">${brand()}</div><div class="auth-tools">${toggles()}</div><form id="authform"><div class="login-symbol">${icon(register?'building':'shield',24)}</div><h1>${localText(register?'ابدأ مع TowerFlow':'أهلًا بعودتك',register?'Your workspace starts here':'Welcome back')}</h1><p>${localText(register?'أنشئ حسابك لإدارة برجك وصندوق العمارة.':'سجّل دخولك لمتابعة صندوق العمارة والشقق والتحصيلات.',register?'Create an account to manage your tower and sandok.':'Sign in to manage your building and dues.')}</p>${register?`<label>${t('name')}<input name="name" required maxlength="160" autocomplete="name" placeholder="${localText('اسمك الكامل','Your full name')}"></label><label>${t('organization')}<input name="organization" required maxlength="160" autocomplete="organization" placeholder="${localText('اسم البرج أو اتحاد الشاغلين','Tower / HOA Name')}"></label>`:''}<label>${t('email')}<input name="email" type="email" required autocomplete="email" placeholder="name@company.com"></label><label>${localText('كلمة المرور','Password')}<input name="password" type="password" minlength="12" maxlength="128" required autocomplete="${register?'new-password':'current-password'}" placeholder="${localText('12 حرفًا على الأقل','At least 12 characters')}"></label><div class="error" id="autherror" role="alert"></div><button class="primary" type="submit">${t(register?'signup':'signin')}${icon('arrow',17)}</button><div class="auth-divider">${localText('أو','or')}</div><button type="button" class="google-button" id="google-login"><span aria-hidden="true">G</span>${localText('المتابعة باستخدام Google','Continue with Google')}</button><p id="google-note" class="muted" role="status"></p><div class="auth-switch"><span>${localText(register?'لديك حساب بالفعل؟':'ليس لديك حساب بعد؟',register?'Already have an account?':'New to TowerFlow?')}</span><button type="button" class="text-button" id="switchauth">${localText(register?'تسجيل الدخول':'إنشاء حساب',register?'Sign in':'Create an account')}</button></div><div class="app-download-card">
   <div class="app-download-content">
     <div class="app-download-icon">${icon('android',24)}</div>
     <div class="app-download-text">
       <div class="app-download-title-row">
         <strong>${localText('تطبيق TowerFlow للأندرويد','TowerFlow Android App')}</strong>
-        <span class="app-version-badge">v0.9.0</span>
+        <span class="app-version-badge">v0.10.0</span>
       </div>
       <small>${localText('تحميل مباشر للأجهزة الذكية ومتابعة الصندوق والتحصيل','Direct APK download for Android devices')}</small>
     </div>
   </div>
-  <a href="/TowerFlow-latest.apk" download="TowerFlow-v0.9.0.apk" class="app-download-btn">
+  <a href="/TowerFlow-latest.apk" download="TowerFlow-v0.10.0.apk" class="app-download-btn">
     ${icon('android',18)} <span>${localText('تحميل التطبيق للأندرويد (APK)','Download Android APK')}</span>
   </a>
 </div><details class="install-guide"><summary>${localText('تعليمات التثبيت وتخطي تحذير الحماية المعتاد','Installation guide & Play Protect steps')}</summary><div class="install-steps"><p>1. ${localText('عند بدء التنزيل: اختر <b>تنزيل على أي حال (Download anyway)</b>.','When downloading: tap <b>Download anyway</b>.')}</p><p>2. ${localText('عند فتح الملف: اضغط <b>الإعدادات</b> ثم فعّل <b>السماح بتثبيت التطبيقات من هذا المصدر</b>.','When opening: tap <b>Settings</b> and enable <b>Allow from this source</b>.')}</p><p>3. ${localText('إذا ظهر تنبيه Play Protect: اضغط <b>مزيد من التفاصيل (More details)</b> ثم <b>التثبيت على أي حال (Install anyway)</b> — الحزمة أصلية وموقعة بشهادة TowerFlow الرسمية.','If Play Protect warns: tap <b>More details</b> then <b>Install anyway</b> — The APK is clean and officially signed.')}</p><p>4. ${localText('إذا ظهر تعارض في الحزمة (Package conflicts): احذف النسخة القديمة من الهاتف أولاً ثم ثبّت هذه الحزمة.','If you get a package conflict error: uninstall the previous version from your phone first, then install.')}</p></div></details><p class="privacy-link"><a href="/privacy.html">${localText('الخصوصية وبياناتك','Privacy & your data')}</a></p><div class="auth-security">${icon('shield',14)}${localText('بيانات مؤسستك معزولة ومحمية بصلاحيات الوصول','Your workspace is isolated and protected by access controls')}</div></form></section></main>`;
@@ -200,9 +202,9 @@ function auth(register=false){
 
 function role(){return me?.organizations.find(x=>x.id===org)?.role;}
 function baseAllowed(){
- if(role()==='technician')return ['properties','units','tickets','announcements','notifications','support_tickets','profile','settings'];
- if(role()==='resident')return ['portal','invoices','payment_proofs','tickets','announcements','notifications','support_tickets','profile','settings'];
- return ['dashboard','collections','properties','units','expenses','tickets','payment_proofs','reports','announcements','notifications','support_tickets',...(['admin','manager'].includes(role())?['members']:[]),'profile','settings'];
+ if(role()==='technician')return ['properties','units','tickets','announcements','notifications','support_tickets','cameras','profile','settings'];
+ if(role()==='resident')return ['portal','invoices','payment_proofs','tickets','announcements','notifications','support_tickets','cameras','profile','settings'];
+ return ['dashboard','collections','properties','units','expenses','tickets','payment_proofs','reports','announcements','notifications','support_tickets','cameras',...(['admin','manager'].includes(role())?['members']:[]),'profile','settings'];
 }
 function allowed(){
  return [...new Set([...baseAllowed(),...(['admin','manager'].includes(role())?['resident_messages']:[])])];
@@ -225,6 +227,7 @@ function appHeader(){
     ['payment_proofs', localText('إثبات سداد','Submit Proof'), 'check'],
     ['tickets', localText('طلبات الصيانة','Maintenance'), 'tool'],
     ['announcements', localText('الإعلانات','Announcements'), 'bell'],
+    ['cameras', localText('الكاميرات','Cameras'), 'shield'],
     ['profile', localText('الملف الشخصي','Profile'), 'people']
   ] : [
     ['dashboard', localText('الرئيسية والصندوق','Sandok & Dashboard'), 'grid'],
@@ -235,7 +238,8 @@ function appHeader(){
     ['tickets', localText('الصيانة والخدمات','Maintenance'), 'tool'],
     ['payment_proofs', localText('إثباتات التحويل','Payment Proofs'), 'check'],
     ['announcements', localText('الإعلانات','Announcements'), 'bell'],
-    ['reports', localText('التقارير المالية','Financial Reports'), 'chart']
+    ['reports', localText('التقارير المالية','Financial Reports'), 'chart'],
+    ['cameras', localText('الكاميرات','Cameras'), 'shield']
   ];
 
   return `
@@ -295,17 +299,19 @@ function bottomNav(){
     ['invoices', localText('مستحقاتي','Invoices'), 'wallet'],
     ['tickets', localText('الصيانة','Maintenance'), 'tool'],
     ['announcements', localText('الإعلانات','News'), 'bell'],
+    ['cameras', localText('الكاميرات','Cameras'), 'shield'],
     ['profile', localText('حسابي','Profile'), 'people']
   ] : [
     ['collections', localText('التحصيل','Collect'), 'wallet'],
     ['dashboard', localText('الرئيسية','Home'), 'grid'],
     ['units', localText('الشقق','Units'), 'home'],
     ['expenses', localText('المصروفات','Expenses'), 'chart'],
-    ['tickets', localText('الصيانة','Tickets'), 'tool']
+    ['tickets', localText('الصيانة','Tickets'), 'tool'],
+    ['cameras', localText('الكاميرات','Cameras'), 'shield']
   ];
   return `<nav class="mobile-bottom-nav" aria-label="${localText('شريط التنقل السريع','Mobile Navigation')}">
     ${navItems.map(([k, label, ic]) => `
-      <button data-page="${k}" class="mobile-bottom-nav-item ${k === page ? 'active' : ''}">
+      <button data-page="${k}" class="mobile-bottom-nav-item ${k === page ? 'active' : ''}" ${k === page ? 'aria-current="page"' : ''}>
         ${icon(ic, 19)}
         <span>${label}</span>
       </button>
@@ -334,7 +340,7 @@ async function render(){
     </div>
   `;
   document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
-  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>navigate(b.dataset.go));
+  document.querySelector('.app-brand')?.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();navigate(e.currentTarget.dataset.go);}});
   $('#org').onchange=e=>{org=e.target.value;cache={};render();};
   $('#logout').onclick=async()=>{await api('auth/logout',{method:'POST',body:'{}'});me=null;cache={};auth();};
   try{
@@ -342,6 +348,7 @@ async function render(){
     else if(['recurring_charges','maintenance_plans','accounting_periods'].includes(page))await mountWorkflows({api,lang,page,escape,toast,money});
     else if(page==='collections')await collectionsView();else if(page==='reports')await mountReports({api,lang,escape,money});
     else if(page==='resident_messages')await mountMessages({api,lang,escape,toast});
+    else if(page==='cameras')await mountCameras({api,lang,escape,toast,org});
     else if(page==='profile')await mountProfile({api,me,lang,escape,toast,onSave:async user=>{me.user=user;lang=user.locale||lang;await render();}});
     else if(page==='settings')settings();
     else if(page==='members')await members();
@@ -577,7 +584,7 @@ async function dashboard(){
                       <span class="unit-paid-info" style="flex:1;text-align:center;justify-content:center;background:#ecfdf5;font-weight:600">✓ ${localText('تم التحصيل', 'Paid')}</span>
                     `}
                     ${u.resident_phone ? `
-                      <a href="https://api.whatsapp.com/send?phone=${encodeURIComponent(waPhone)}&text=${encodeURIComponent(waMsg)}" target="_blank" class="button small whatsapp-btn">
+                      <a href="https://api.whatsapp.com/send?phone=${encodeURIComponent(waPhone)}&text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener noreferrer" class="button small whatsapp-btn">
                         💬 ${localText('واتساب', 'WhatsApp')}
                       </a>
                     ` : ''}
@@ -773,6 +780,7 @@ function uiConfirm(title, message, options = {}) {
     const cancelLabel = options.cancelText || localText('إلغاء', 'Cancel');
     const iconGlyph = options.icon || (isDanger ? '🗑️' : '⚠️');
 
+    d.setAttribute('aria-label', title);
     d.innerHTML = `
       <div class="dialog-content">
         <div class="dialog-header">
@@ -819,6 +827,7 @@ function uiAlert(title, message, type = 'info') {
     const iconGlyph = type === 'danger' ? '⚠️' : type === 'success' ? '✅' : 'ℹ️';
     const okLabel = localText('حسناً', 'OK');
 
+    d.setAttribute('aria-label', title);
     d.innerHTML = `
       <div class="dialog-content">
         <div class="dialog-header">
@@ -859,6 +868,7 @@ function uiPrompt(title, message, defaultValue = '', options = {}) {
     const cancelLabel = options.cancelText || localText('إلغاء', 'Cancel');
     const iconGlyph = options.icon || '⚡';
 
+    d.setAttribute('aria-label', title);
     d.innerHTML = `
       <form id="dlg-prompt-form" class="dialog-content">
         <div class="dialog-header">
@@ -868,7 +878,7 @@ function uiPrompt(title, message, defaultValue = '', options = {}) {
         <div class="dialog-body">
           <p>${escape(message)}</p>
           <div class="dialog-input-wrap">
-            <input id="dlg-prompt-input" type="${inputType}" value="${escape(defaultValue)}" required autofocus>
+            <label class="sr-only" for="dlg-prompt-input">${escape(title)}</label><input id="dlg-prompt-input" type="${inputType}" value="${escape(defaultValue)}" required autofocus>
           </div>
         </div>
         <div class="dialog-actions">
@@ -913,7 +923,7 @@ window.prompt = (msg, dflt) => uiPrompt(localText('إدخال مطلوب', 'Inpu
 
 function modal(title,fields,submit){
  const d=$('#modal');
- d.innerHTML=`<form id="editor"><h2>${escape(title)}</h2><div class="fields">${fields}</div><div class="error" id="formerror" role="alert"></div><div class="actions"><button type="button" id="cancel">${t('cancel')}</button><button class="primary" type="submit">${t('save')}</button></div></form>`;
+ d.setAttribute('aria-label',title);d.innerHTML=`<form id="editor"><h2>${escape(title)}</h2><div class="fields">${fields}</div><div class="error" id="formerror" role="alert"></div><div class="actions"><button type="button" id="cancel">${t('cancel')}</button><button class="primary" type="submit">${t('save')}</button></div></form>`;
  $('#cancel').onclick=()=>d.close();
  $('#editor').onsubmit=async e=>{
    e.preventDefault();e.submitter.disabled=true;
@@ -1133,7 +1143,7 @@ async function collectionsView(){
             <span class="unit-paid-info" style="flex:1;text-align:center;justify-content:center;background:#ecfdf5;font-weight:600">✓ ${localText('مكتمل السداد', 'Paid')}</span>
           `}
           ${u.resident_phone ? `
-            <a href="https://api.whatsapp.com/send?phone=${encodeURIComponent(waPhone)}&text=${encodeURIComponent(waMsg)}" target="_blank" class="button whatsapp-btn">
+            <a href="https://api.whatsapp.com/send?phone=${encodeURIComponent(waPhone)}&text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener noreferrer" class="button whatsapp-btn">
               💬 ${localText('واتساب', 'WhatsApp')}
             </a>
           ` : ''}
@@ -1187,7 +1197,7 @@ async function collectionsView(){
               <td>${u.is_paid?`<small>🧾 ${escape(u.receipt_reference||'-')}<br>${escape(u.collected_at||'')}</small>`:'-'}</td>
               <td>
                 ${u.is_paid?'<span class="muted">'+localText('مكتمل','Done')+'</span>':`<button class="primary small btn-quick-collect" data-unit="${escape(u.unit_id)}" data-name="${escape(u.unit_number||u.unit_name)}" data-res="${escape(resDisplay)}" data-fee="${u.monthly_fee}">${localText('⚡ تحصيل فوري','Quick Collect')}</button>`}
-                ${u.resident_phone ? `<a href="https://api.whatsapp.com/send?phone=${encodeURIComponent(waPhone)}&text=${encodeURIComponent(waMsg)}" target="_blank" class="button small ghost" style="margin-inline-start:4px;color:#059669;border-color:#a7f3d0" title="${localText('مراسلة على واتساب','WhatsApp message')}">💬 واتساب</a>` : ''}
+                ${u.resident_phone ? `<a href="https://api.whatsapp.com/send?phone=${encodeURIComponent(waPhone)}&text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener noreferrer" class="button small ghost" style="margin-inline-start:4px;color:#059669;border-color:#a7f3d0" title="${localText('مراسلة على واتساب','WhatsApp message')}">💬 واتساب</a>` : ''}
               </td>
             </tr>
             `;
