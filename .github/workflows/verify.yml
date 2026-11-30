@@ -50,6 +50,15 @@ jobs:
       - name: Build and lint Android debug APK
         run: ./gradlew assembleDebug lint
         working-directory: android
+      - name: Verify published APK matches the release version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)
+          BADGING=$("$AAPT" dump badging web/TowerFlow-latest.apk)
+          NAME=$(printf '%s' "$BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          CODE=$(printf '%s' "$BADGING" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+          test "$NAME" = "$VERSION" || { echo "Published APK is $NAME, expected $VERSION"; exit 1; }
+          echo "Published APK versionCode=$CODE versionName=$NAME"
       - uses: actions/upload-artifact@v4
         with:
           name: towerflow-android-debug
