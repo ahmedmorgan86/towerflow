@@ -9,6 +9,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.provider.MediaStore
+import android.provider.Settings
 import android.util.Base64
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
@@ -48,6 +49,8 @@ class MainActivity : Activity() {
     private var pendingNotifications = false
     private var pendingNotificationOrg = ""
     private var pushPermissionShowResult = false
+    private var unreadNotifCount = 0
+    private var unreadNotifBadge: TextView? = null
     private var avatar: String? = null
     private var org = ""
     private var role = ""
@@ -55,6 +58,12 @@ class MainActivity : Activity() {
     private var dark = false
     private var organizations = JSONArray()
     private lateinit var screen: LinearLayout
+
+    private fun appVersionName(): String = try {
+        packageManager.getPackageInfo(packageName, 0).versionName ?: "0.10.0"
+    } catch (_: Exception) {
+        "0.10.0"
+    }
 
     private val names = linkedMapOf(
         "properties" to Pair("العقارات والأبراج", "Properties"),
@@ -210,30 +219,20 @@ class MainActivity : Activity() {
         base = getPreferences(0).getString("base", "https://towerflow.vercel.app") ?: "https://towerflow.vercel.app"
         arabic = getPreferences(0).getBoolean("arabic", true)
         dark = getPreferences(0).getBoolean("dark", false)
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel("towerflow_residents", "TowerFlow · رسائل السكان", NotificationManager.IMPORTANCE_HIGH)
+        )
+        pendingNotifications = intent?.extras?.getBoolean("open_notifications", false) == true || intent?.hasExtra("notification_id") == true
+        pendingNotificationOrg = intent?.getStringExtra("notification_org").orEmpty()
+            .ifEmpty { intent?.getStringExtra("org_id").orEmpty() }
         SecureStore.migrateLegacy(this, getPreferences(0))
         token = SecureStore.get(this, SecureStore.KEY_TOKEN)
         if (token.isNotEmpty()) {
-            scaffold(text("جاري التحميل...", "Loading..."))
-            card {
-                addView(TextView(this@MainActivity).apply {
-                    text = text("جاري مزامنة مساحة العمل وتحديث البيانات...", "Syncing workspace data...")
-                    textSize = 13.5f
-                    typeface = cairoFont
-                    gravity = Gravity.CENTER
-                    setTextColor(Color.parseColor(if (dark) "#94A3B8" else "#64748B"))
-                    setPadding(0, dp(32), 0, dp(32))
-                })
-            }
             loadMe()
         } else {
             login()
         }
         handleAuth(intent)
-        pendingNotifications = intent?.extras?.getBoolean("open_notifications", false) == true || intent?.hasExtra("notification_id") == true
-        pendingNotificationOrg = intent?.getStringExtra("notification_org").orEmpty()
-        getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel("towerflow_residents", "TowerFlow · رسائل السكان", NotificationManager.IMPORTANCE_HIGH)
-        )
     }
 
     private fun buildBottomNav(currentHeading: String, navBarHeight: Int): View {
@@ -360,10 +359,11 @@ class MainActivity : Activity() {
         val statusBarHeight = if (statusBarResId > 0) resources.getDimensionPixelSize(statusBarResId) else dp(28)
         val safeTopPadding = statusBarHeight + dp(12)
 
+        val hasActiveWorkspace = token.isNotEmpty() && organizations.length() > 0 && org.isNotEmpty()
         // Account for System Navigation Bar (||| O <) Safe Insets
         val navBarResId = resources.getIdentifier("navigation_bar_height", "dimen", "android")
         val navBarHeight = if (navBarResId > 0) resources.getDimensionPixelSize(navBarResId) else dp(48)
-        val safeBottomPadding = if (token.isNotEmpty()) dp(18) else (navBarHeight + dp(24))
+        val safeBottomPadding = if (hasActiveWorkspace) dp(18) else (navBarHeight + dp(24))
 
         screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -373,7 +373,7 @@ class MainActivity : Activity() {
         }
         scroll.addView(screen)
 
-        if (token.isNotEmpty()) {
+        if (hasActiveWorkspace) {
             val rootLayout = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -492,11 +492,49 @@ class MainActivity : Activity() {
             topBar.addView(brandLayout)
         }
 
-        // Actions Group: [Language] [Dark Mode]
+        // Actions Group: [Notifications Bell (when signed in)] [Language] [Dark Mode]
         val actionsGroup = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        }
+
+        unreadNotifBadge = null
+        if (hasActiveWorkspace) {
+            val bellWrap = FrameLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(38), dp(36)).apply {
+                    marginEnd = dp(6)
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { listing("notifications") }
+            }
+            val bellBtn = TextView(this).apply {
+                text = "🔔"
+                textSize = 15f
+                gravity = Gravity.CENTER
+                background = roundedDrawable(
+                    if (dark) Color.parseColor("#17243B") else Color.parseColor("#EDF2F7"),
+                    10f,
+                    if (dark) Color.parseColor("#27394E") else Color.parseColor("#E2E8F0")
+                )
+                layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER)
+            }
+            val badge = TextView(this).apply {
+                text = if (unreadNotifCount > 99) "99+" else unreadNotifCount.toString()
+                textSize = 9f
+                typeface = Typeface.create(cairoFont, Typeface.BOLD)
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                setPadding(dp(4), dp(1), dp(4), dp(1))
+                background = roundedDrawable(Color.parseColor("#EF4444"), 99f)
+                visibility = if (unreadNotifCount > 0) View.VISIBLE else View.GONE
+                layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END)
+            }
+            unreadNotifBadge = badge
+            bellWrap.addView(bellBtn)
+            bellWrap.addView(badge)
+            actionsGroup.addView(bellWrap)
         }
 
         val langBtn = TextView(this).apply {
@@ -518,7 +556,11 @@ class MainActivity : Activity() {
             setOnClickListener {
                 arabic = !arabic
                 getPreferences(0).edit().putBoolean("arabic", arabic).apply()
-                if (token.isEmpty()) login() else home()
+                when {
+                    token.isEmpty() -> login()
+                    organizations.length() == 0 || org.isEmpty() -> loadMe()
+                    else -> home()
+                }
             }
         }
         actionsGroup.addView(langBtn)
@@ -540,7 +582,11 @@ class MainActivity : Activity() {
             setOnClickListener {
                 dark = !dark
                 getPreferences(0).edit().putBoolean("dark", dark).apply()
-                if (token.isEmpty()) login() else home()
+                when {
+                    token.isEmpty() -> login()
+                    organizations.length() == 0 || org.isEmpty() -> loadMe()
+                    else -> home()
+                }
             }
         }
         actionsGroup.addView(themeBtn)
@@ -1123,7 +1169,7 @@ class MainActivity : Activity() {
         screen.addView(authCard)
 
         val versionFooter = TextView(this).apply {
-            text = "TowerFlow v0.9.0 · " + text("منظومة إدارة الأبراج وصندوق العمارة", "Tower & Sandok System")
+            text = "TowerFlow v${appVersionName()} · " + text("منظومة إدارة الأبراج وصندوق العمارة", "Tower & Sandok System")
             textSize = 11f
             typeface = cairoFont
             setTextColor(Color.parseColor(if (dark) "#64748B" else "#94A3B8"))
@@ -1131,6 +1177,26 @@ class MainActivity : Activity() {
             setPadding(0, dp(10), 0, dp(16))
         }
         screen.addView(versionFooter)
+    }
+
+    /** Refreshes the unread notifications badge in the top bar without blocking UI navigation. */
+    private fun refreshUnreadNotifications() {
+        if (token.isEmpty() || org.isEmpty()) return
+        call("notifications?limit=100", onError = {}) { raw ->
+            try {
+                val arr = JSONArray(raw)
+                var count = 0
+                for (i in 0 until arr.length()) {
+                    val row = arr.getJSONObject(i)
+                    if (row.isNull("read_at") || row.optString("read_at").isEmpty()) count++
+                }
+                unreadNotifCount = count
+                unreadNotifBadge?.apply {
+                    text = if (count > 99) "99+" else count.toString()
+                    visibility = if (count > 0) View.VISIBLE else View.GONE
+                }
+            } catch (_: Exception) {}
+        }
     }
 
     /** Selects the workspace targeted by an FCM tap, if it is still available. */
@@ -1148,25 +1214,62 @@ class MainActivity : Activity() {
     }
 
     private fun loadMe() {
-        call("me") { raw ->
-            member = JSONObject(raw).getJSONObject("user")
-            organizations = JSONObject(raw).getJSONArray("organizations")
-            if (organizations.length() > 0) {
-                // A notification tap can target a different workspace than the last one used.
-                if (!applyNotificationOrg()) {
-                    val o = organizations.getJSONObject(0)
-                    org = o.getString("id")
-                    role = o.getString("role")
-                }
-                ensurePushPermission()
-                if (pendingNotifications) {
-                    pendingNotifications = false
-                    listing("notifications")
+        scaffold(text("جاري التحميل...", "Loading..."))
+        val statusCard = card {
+            addView(TextView(this@MainActivity).apply {
+                text = text("جاري مزامنة مساحة العمل وتحديث البيانات...", "Syncing workspace data...")
+                textSize = 13.5f
+                typeface = cairoFont
+                gravity = Gravity.CENTER
+                setTextColor(Color.parseColor(if (dark) "#94A3B8" else "#64748B"))
+                setPadding(0, dp(24), 0, dp(24))
+            })
+        }
+
+        fun showRecovery(err: Exception) {
+            statusCard.removeAllViews()
+            statusCard.addView(TextView(this@MainActivity).apply {
+                text = text("⚠️ تعذر الاتصال بالخادم", "⚠️ Could not reach workspace")
+                textSize = 15.5f
+                typeface = Typeface.create(cairoFont, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setTextColor(Color.parseColor("#EF4444"))
+            })
+            statusCard.addView(TextView(this@MainActivity).apply {
+                text = err.message ?: text("يرجى التحقق من اتصال الإنترنت ثم المحاولة مرة أخرى.", "Check your internet connection and try again.")
+                textSize = 12.5f
+                typeface = cairoFont
+                gravity = Gravity.CENTER
+                setTextColor(Color.parseColor(if (dark) "#94A3B8" else "#64748B"))
+                setPadding(0, dp(8), 0, dp(16))
+            })
+            primaryButton(text("🔄 إعادة المحاولة", "🔄 Retry")) { loadMe() }
+            outlineButton(text("🚪 تسجيل الخروج / تبديل الحساب", "🚪 Sign Out")) { disablePushAndLogout() }
+        }
+
+        call("me", onError = { err -> showRecovery(err) }) { raw ->
+            try {
+                val parsed = JSONObject(raw)
+                member = parsed.getJSONObject("user")
+                organizations = parsed.getJSONArray("organizations")
+                if (organizations.length() > 0) {
+                    if (!applyNotificationOrg()) {
+                        val o = organizations.getJSONObject(0)
+                        org = o.getString("id")
+                        role = o.getString("role")
+                    }
+                    ensurePushPermission()
+                    if (pendingNotifications) {
+                        pendingNotifications = false
+                        listing("notifications")
+                    } else {
+                        home()
+                    }
                 } else {
-                    home()
+                    newOrgPrompt()
                 }
-            } else {
-                newOrgPrompt()
+            } catch (e: Exception) {
+                showRecovery(e)
             }
         }
     }
@@ -1903,6 +2006,7 @@ class MainActivity : Activity() {
         }
 
         // 7. Core Operations & Management Navigation
+        refreshUnreadNotifications()
         if (role != "resident") {
             sectionHeader(text("🏢 العمليات وإدارة البرج الأساسية", "Core Operations"))
             navTile("properties", text("الأبراج والعقارات", "Towers & Properties"), text("إضافة وتعديل وحذف الأبراج السكنية ومباني الإدارة", "Manage residential towers")) { manageTowers() }
@@ -1911,20 +2015,29 @@ class MainActivity : Activity() {
             navTile("parties", title("parties"), text("سجل السكان، الملاك، وجهات التواصل", "Residents, owners and contacts registry"))
             navTile("invoices", title("invoices"), text("الفواتير الشهرية والخدمات والمطالبات", "Issued invoices and dues"))
             navTile("tickets", title("tickets"), text("طلبات وبلاغات الصيانة وتتبع إنجازها", "Maintenance tickets tracking"))
+            navTile("notifications", title("notifications"), text("التنبيهات الواردة وإعدادات إشعارات الهاتف", "Alerts and mobile push status"), unreadNotifCount)
+            navTile("announcements", title("announcements"), text("إعلانات وتعميمات البرج للسكان", "Building announcements & updates"))
+            if (role in listOf("admin", "manager")) {
+                navTile("resident_messages", text("رسائل جماعية للسكان", "Resident Broadcasts"), text("إرسال إشعارات فورية لكل البرج أو شقق محددة", "Send push broadcasts to residents")) { residentBroadcastScreen() }
+            }
 
             sectionHeader(text("📂 السجلات والتقارير", "Records & Reports"))
             navTile("receipts", title("receipts"), text("سندات القبض والتحصيل المسددة", "Payment receipts and collections"))
             navTile("expenses", title("expenses"), text("أوامر الصرف ومصروفات التشغيل والصيانة", "Operational and maintenance expenses"))
             navTile("reports", title("reports"), text("التقارير المالية والتحصيل وميزان الحركة", "Financial and collection reports"))
-            navTile("profile", text("الملف الشخصي والإعدادات", "My Profile & Settings"), text("بيانات حسابك وتفضيلات التطبيق", "Account details and app preferences")) { profile() }
+            navTile("support_tickets", title("support_tickets"), text("الدعم الفني والمساندة", "Technical support"))
+            navTile("profile", text("الملف الشخصي والإعدادات", "My Profile & Settings"), text("بيانات حسابك وتفضيلات التطبيق والإشعارات", "Account details, theme and push setup")) { profile() }
             navTile("logout", text("تسجيل الخروج", "Sign Out"), text("الخروج الآمن من الحساب الحالي", "Sign out of your account")) { disablePushAndLogout() }
         } else {
             sectionHeader(text("خدماتي السكنية", "My Resident Services"))
+            navTile("notifications", title("notifications"), text("إشعارات البرج والتنبيهات الفورية", "Building notifications and alerts"), unreadNotifCount)
+            navTile("announcements", title("announcements"), text("إعلانات وتعميمات إدارة البرج", "Building announcements"))
             navTile("units", title("units"), text("بيانات وحدتي السكنية ورقم الشقة", "My apartment details"))
             navTile("invoices", title("invoices"), text("الفواتير والمستحقات الشهرية", "My invoices and dues"))
             navTile("payment_proofs", title("payment_proofs"), text("إرسال إثبات تحويل بنكي للمراجعة", "Submit bank transfer slip"))
             navTile("tickets", title("tickets"), text("طلب صيانة أو إصلاح داخل الوحدة", "Maintenance requests"))
-            navTile("profile", text("الملف الشخصي والإعدادات", "My Profile & Settings"), text("بيانات حسابك واللغة والمظهر", "Account details and preferences")) { profile() }
+            navTile("support_tickets", title("support_tickets"), text("الدعم الفني والمساندة", "Technical support"))
+            navTile("profile", text("الملف الشخصي والإعدادات", "My Profile & Settings"), text("بيانات حسابك واللغة والمظهر والإشعارات", "Account details, theme and push setup")) { profile() }
             navTile("logout", text("تسجيل الخروج", "Sign Out"), text("الخروج الآمن من التطبيق", "Sign out of account")) { disablePushAndLogout() }
         }
     }
@@ -2386,7 +2499,46 @@ class MainActivity : Activity() {
         kpiRow2.addView(makeKpiBox(text("حالة الإشغال", "Occupancy"), summary.optInt("occupied_units", 0).toString() + " / " + summary.optInt("total_units", 0), Color.parseColor("#0F766E"), text("شقة مأهولة", "Occupied units"), false))
         screen.addView(kpiRow2)
 
-        // 3. Batch Generate Monthly Dues Button
+        // 3. Electronic Payment Channels Banner (InstaPay & E-Wallets)
+        val propSettings = data.optJSONObject("property_settings")
+        val ipaId = propSettings?.optString("instapay_id", "") ?: ""
+        val walletNo = propSettings?.optString("wallet_number", "") ?: ""
+        if (ipaId.isNotEmpty() || walletNo.isNotEmpty()) {
+            val payBanner = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = roundedDrawable(if (dark) Color.parseColor("#172554") else Color.parseColor("#EFF6FF"), 12f, Color.parseColor(if (dark) "#1E40AF" else "#BFDBFE"))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = dp(10)
+                }
+            }
+            payBanner.addView(TextView(this).apply {
+                text = text("📱 قنوات الدفع الإلكتروني المعتمدة للبرج:", "📱 Tower Electronic Payment Channels:")
+                textSize = 12f
+                typeface = Typeface.create(cairoFont, Typeface.BOLD)
+                setTextColor(Color.parseColor(if (dark) "#93C5FD" else "#1D4ED8"))
+            })
+            if (ipaId.isNotEmpty()) {
+                payBanner.addView(TextView(this).apply {
+                    text = "⚡ InstaPay IPA: " + ipaId
+                    textSize = 13.5f
+                    typeface = Typeface.create(cairoFont, Typeface.BOLD)
+                    setTextColor(Color.parseColor(if (dark) "#F1F5F9" else "#0F172A"))
+                    setPadding(0, dp(4), 0, dp(2))
+                })
+            }
+            if (walletNo.isNotEmpty()) {
+                payBanner.addView(TextView(this).apply {
+                    text = "💳 " + text("المحفظة الإلكترونية (فودافون كاش / إنستاباي): ", "E-Wallet Phone: ") + walletNo
+                    textSize = 12.5f
+                    typeface = cairoFont
+                    setTextColor(Color.parseColor(if (dark) "#CBD5E1" else "#334155"))
+                })
+            }
+            screen.addView(payBanner)
+        }
+
+        // 4. Batch Generate Monthly Dues Button
         val batchBtn = Button(this).apply {
             text = text("⚡ توليد مطالبات شهر $currentMonth لجميع الشقق", "⚡ Generate $currentMonth Dues for All Units")
             textSize = 12.5f
@@ -2401,46 +2553,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 bottomMargin = dp(10)
             }
-            // InstaPay & Wallets payment banner
-            val propSettings = data.optJSONObject("property_settings")
-            val ipaId = propSettings?.optString("instapay_id", "") ?: ""
-            val walletNo = propSettings?.optString("wallet_number", "") ?: ""
-            if (ipaId.isNotEmpty() || walletNo.isNotEmpty()) {
-                val payBanner = LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(dp(14), dp(12), dp(14), dp(12))
-                    background = roundedDrawable(if (dark) Color.parseColor("#172554") else Color.parseColor("#EFF6FF"), 12f, Color.parseColor(if (dark) "#1E40AF" else "#BFDBFE"))
-                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                        bottomMargin = dp(10)
-                    }
-                }
-                payBanner.addView(TextView(this@MainActivity).apply {
-                    text = text("📱 قنوات الدفع الإلكتروني المعتمدة للبرج:", "📱 Tower Electronic Payment Channels:")
-                    textSize = 12f
-                    typeface = Typeface.create(cairoFont, Typeface.BOLD)
-                    setTextColor(Color.parseColor(if (dark) "#93C5FD" else "#1D4ED8"))
-                })
-                if (ipaId.isNotEmpty()) {
-                    payBanner.addView(TextView(this@MainActivity).apply {
-                        text = "⚡ InstaPay IPA: " + ipaId
-                        textSize = 13.5f
-                        typeface = Typeface.create(cairoFont, Typeface.BOLD)
-                        setTextColor(Color.parseColor(if (dark) "#F1F5F9" else "#0F172A"))
-                        setPadding(0, dp(4), 0, dp(2))
-                    })
-                }
-                if (walletNo.isNotEmpty()) {
-                    payBanner.addView(TextView(this@MainActivity).apply {
-                        text = "💳 " + text("المحفظة الإلكترونية (فودافون كاش / إنستاباي): ", "E-Wallet Phone: ") + walletNo
-                        textSize = 12.5f
-                        typeface = cairoFont
-                        setTextColor(Color.parseColor(if (dark) "#CBD5E1" else "#334155"))
-                    })
-                }
-                screen.addView(payBanner)
-            }
-
-                        setOnClickListener {
+            setOnClickListener {
                 val input = EditText(this@MainActivity).apply {
                     hint = text("قيمة اشتراك الصيانة والخدمات للبرج (مثال: 500)", "Default maintenance fee (e.g. 500)")
                     inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
@@ -2975,6 +3088,101 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun residentBroadcastScreen() {
+        scaffold(text("رسائل وإشعارات السكان", "Resident Broadcasts"), true) { home() }
+        val statusMsg = TextView(this).apply {
+            text = text("جاري تحميل قائمة الأبراج...", "Loading towers...")
+            textSize = 12.5f
+            typeface = cairoFont
+            setTextColor(Color.parseColor(if (dark) "#94A3B8" else "#64748B"))
+        }
+        card { addView(statusMsg) }
+
+        call("properties?limit=500") { raw ->
+            val props = try { JSONArray(raw) } catch (_: Exception) { JSONArray() }
+            if (props.length() == 0) {
+                statusMsg.text = text("أضف برجًا سكنيًا أولاً لإرسال إشعارات للسكان.", "Add a building first before sending broadcasts.")
+                return@call
+            }
+            val propIds = (0 until props.length()).map { props.getJSONObject(it).getString("id") }
+            val propNames = (0 until props.length()).map { props.getJSONObject(it).getString("name") }
+
+            scaffold(text("رسائل وإشعارات السكان", "Resident Broadcasts"), true) { home() }
+            label(text("البرج / العقار", "Building"), 13, true)
+            val propSpinner = Spinner(this).apply {
+                adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, propNames)
+            }
+            screen.addView(propSpinner)
+
+            val titleInput = input(text("عنوان الإشعار", "Notification Title"))
+            val bodyInput = input(text("نص الرسالة للسكان", "Message Body")).apply {
+                setSingleLine(false)
+                minLines = 3
+                maxLines = 6
+                layoutParams = LinearLayout.LayoutParams(-1, dp(100)).apply {
+                    topMargin = dp(4)
+                    bottomMargin = dp(12)
+                }
+            }
+
+            val audienceView = TextView(this).apply {
+                text = text("جاري فحص السكان المسجلين...", "Checking registered residents...")
+                textSize = 12.5f
+                typeface = Typeface.create(cairoFont, Typeface.BOLD)
+                setTextColor(Color.parseColor(if (dark) "#2DD4BF" else "#0F766E"))
+                setPadding(0, dp(4), 0, dp(10))
+            }
+            screen.addView(audienceView)
+
+            var registeredCount = 0
+            fun checkAudience(propId: String) {
+                audienceView.text = text("جاري فحص السكان المرتبطين...", "Checking linked residents...")
+                call("broadcasts/recipients?property_id=$propId&scope=building", onError = {
+                    audienceView.text = it.message ?: ""
+                }) { rRaw ->
+                    val r = try { JSONObject(rRaw) } catch (_: Exception) { JSONObject() }
+                    registeredCount = r.optInt("registered", 0)
+                    val unlinked = r.optInt("unlinked", 0)
+                    audienceView.text = text(
+                        "سيصل الإشعار إلى $registeredCount ساكن مرتبط بحساب (ويوجد $unlinked بدون حساب مرتبط).",
+                        "Will reach $registeredCount linked residents ($unlinked unlinked)."
+                    )
+                }
+            }
+
+            propSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onNothingSelected(parent: AdapterView<*>?) {}
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    checkAudience(propIds[position])
+                }
+            }
+
+            primaryButton(text("📢 إرسال الإشعار الآن", "📢 Send Broadcast Now")) {
+                val pId = propIds.getOrNull(propSpinner.selectedItemPosition) ?: return@primaryButton
+                val tVal = titleInput.text.toString().trim()
+                val bVal = bodyInput.text.toString().trim()
+                if (tVal.isEmpty() || bVal.isEmpty()) {
+                    error(IllegalStateException(text("يرجى كتابة العنوان ونص الرسالة", "Title and message are required")))
+                    return@primaryButton
+                }
+                if (registeredCount <= 0) {
+                    error(IllegalStateException(text("لا يوجد سكان مرتبطون بحسابات في هذا البرج حالياً.", "No registered residents linked in this tower yet.")))
+                    return@primaryButton
+                }
+                val payload = JSONObject()
+                    .put("property_id", pId)
+                    .put("scope", "building")
+                    .put("title", tVal)
+                    .put("body", bVal)
+                    .put("request_id", java.util.UUID.randomUUID().toString())
+                call("broadcasts", "POST", payload) {
+                    Toast.makeText(this@MainActivity, text("تم إرسال الإشعار للسكان بنجاح", "Broadcast delivered"), Toast.LENGTH_LONG).show()
+                    listing("notifications")
+                }
+            }
+        }
+    }
+
     private fun listing(entity: String) {
         scaffold(title(entity), true) { home() }
 
@@ -2990,6 +3198,13 @@ class MainActivity : Activity() {
         }
         if (entity == "support_tickets") {
             primaryButton(text("💬 تذكرة دعم فني جديدة", "💬 New Support Ticket")) { supportTicketForm() }
+        }
+
+        val notifBannerContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        if (entity == "notifications") {
+            safeAddView(screen, notifBannerContainer)
         }
 
         val relationMap = mapOf(
@@ -3096,11 +3311,21 @@ class MainActivity : Activity() {
                         val num = row.optString("ticket_number")
                         (if (num.isNotEmpty()) "$num · " else "") + row.optString("title")
                     }
+                    "notifications" -> {
+                        val msg = row.optString("message")
+                        val titlePart = msg.substringBefore("\n\n").trim()
+                        titlePart.ifEmpty { text("إشعار جديد", "Notification") }
+                    }
                     else -> listOf("name", "title", "number", "description", "message", "entity", "reference", "reason")
                         .map { row.optString(it) }
                         .firstOrNull { it.isNotEmpty() } ?: text("سجل #${i + 1}", "Record #${i + 1}")
                 }
-                val status = row.optString("status", "")
+                val isUnreadNotif = entity == "notifications" && (row.isNull("read_at") || row.optString("read_at").isEmpty())
+                val status = if (entity == "notifications") {
+                    if (isUnreadNotif) "unread_notif" else "read_notif"
+                } else {
+                    row.optString("status", "")
+                }
 
                 val itemCard = card(addToScreen = false) {
                     // Top row: Title and Status badge
@@ -3150,6 +3375,8 @@ class MainActivity : Activity() {
                     if (status.isNotEmpty()) {
                         val badge = TextView(this@MainActivity).apply {
                             text = when (status) {
+                                "unread_notif" -> text("جديد 🔔", "New 🔔")
+                                "read_notif" -> text("مقروء ✓", "Read ✓")
                                 "active" -> text("نشط وسارٍ", "Active")
                                 "issued" -> text("صادرة للمطالبة", "Issued")
                                 "paid" -> text("مدفوعة بالكامل", "Paid")
@@ -3170,7 +3397,8 @@ class MainActivity : Activity() {
                             typeface = Typeface.create(cairoFont, Typeface.BOLD)
                             setPadding(dp(8), dp(3), dp(8), dp(3))
                             val (bgColor, textColor) = when (status) {
-                                "active", "paid", "approved", "owned" -> Pair(Color.parseColor("#ECFDF5"), Color.parseColor("#059669"))
+                                "unread_notif" -> Pair(Color.parseColor("#FEF3C7"), Color.parseColor("#B45309"))
+                                "read_notif", "active", "paid", "approved", "owned" -> Pair(Color.parseColor("#ECFDF5"), Color.parseColor("#059669"))
                                 "pending", "draft", "open" -> Pair(Color.parseColor("#ECFDF5"), Color.parseColor("#0F766E"))
                                 "exempted" -> Pair(Color.parseColor("#FEF3C7"), Color.parseColor("#D97706"))
                                 "rejected" -> Pair(Color.parseColor("#FFF1F2"), Color.parseColor("#E11D48"))
@@ -3182,6 +3410,20 @@ class MainActivity : Activity() {
                         topRow.addView(badge)
                     }
                     addView(topRow)
+
+                    if (entity == "notifications") {
+                        val rawMsg = row.optString("message")
+                        val bodyPart = if (rawMsg.contains("\n\n")) rawMsg.substringAfter("\n\n").trim() else rawMsg
+                        if (bodyPart.isNotEmpty() && bodyPart != heading) {
+                            addView(TextView(this@MainActivity).apply {
+                                text = bodyPart
+                                textSize = 12.5f
+                                typeface = cairoFont
+                                setTextColor(Color.parseColor(if (dark) "#CBD5E1" else "#334155"))
+                                setPadding(0, dp(6), 0, dp(2))
+                            })
+                        }
+                    }
 
                     // Secondary Details Grid
                     val detailsList = mutableListOf<Pair<String, String>>()
@@ -3397,6 +3639,60 @@ class MainActivity : Activity() {
                         }
                     }
 
+                    // Notifications Mark Read
+                    if (entity == "notifications" && isUnreadNotif) {
+                        val nId = row.optString("id")
+                        val readBtn = Button(this@MainActivity).apply {
+                            text = text("✓ تحديد كمقروء", "✓ Mark Read")
+                            textSize = 11.5f
+                            typeface = Typeface.create(cairoFont, Typeface.BOLD)
+                            setTextColor(Color.WHITE)
+                            isAllCaps = false
+                            includeFontPadding = false
+                            minHeight = 0
+                            minimumHeight = 0
+                            setPadding(dp(8), dp(8), dp(8), dp(8))
+                            background = roundedDrawable(Color.parseColor("#0F766E"), 8f)
+                            setOnClickListener {
+                                call("notifications/$nId/read", "POST", JSONObject()) { listing("notifications") }
+                            }
+                        }
+                        actionsRow.addView(readBtn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
+                    }
+
+                    // Tickets Step-by-Step Transition Actions (matching backend state machine & Web UI)
+                    if (entity == "tickets" && role in listOf("admin", "manager", "technician")) {
+                        val tId = row.optString("id")
+                        val tStatus = row.optString("status")
+                        val nextStep: Pair<String, String>? = when {
+                            tStatus in listOf("open", "assigned") -> Pair("in_progress", text("▶️ بدء العمل", "▶️ Start"))
+                            tStatus == "in_progress" -> Pair("resolved", text("✅ تم الحل", "✅ Resolve"))
+                            tStatus == "resolved" && role in listOf("admin", "manager") -> Pair("closed", text("🔒 إغلاق", "🔒 Close"))
+                            else -> null
+                        }
+                        if (nextStep != null) {
+                            val stepBtn = Button(this@MainActivity).apply {
+                                text = nextStep.second
+                                textSize = 11.5f
+                                typeface = Typeface.create(cairoFont, Typeface.BOLD)
+                                setTextColor(Color.WHITE)
+                                isAllCaps = false
+                                includeFontPadding = false
+                                minHeight = 0
+                                minimumHeight = 0
+                                setPadding(dp(4), dp(8), dp(4), dp(8))
+                                background = roundedDrawable(
+                                    Color.parseColor(if (nextStep.first == "resolved") "#059669" else "#0F766E"),
+                                    8f
+                                )
+                                setOnClickListener {
+                                    call("tickets/$tId", "PATCH", JSONObject().put("status", nextStep.first)) { listing(entity) }
+                                }
+                            }
+                            actionsRow.addView(stepBtn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
+                        }
+                    }
+
                     if (actionsRow.childCount > 0) {
                         addView(actionsRow)
                     }
@@ -3408,7 +3704,97 @@ class MainActivity : Activity() {
         fun fetchAndRender(relCaches: Map<String, Map<String, String>>) {
             call(entity) { raw ->
                 val jsonArr = try { JSONArray(raw) } catch (_: Exception) { JSONArray() }
-                val allList = (0 until jsonArr.length()).map { jsonArr.getJSONObject(it) }
+                val rawList = (0 until jsonArr.length()).map { jsonArr.getJSONObject(it) }
+                val allList = if (entity == "notifications") {
+                    rawList.sortedWith(compareBy<JSONObject> { !(it.isNull("read_at") || it.optString("read_at").isEmpty()) }
+                        .thenByDescending { it.optString("created_at", "") })
+                } else rawList
+
+                if (entity == "notifications") {
+                    val unreadRows = allList.filter { it.isNull("read_at") || it.optString("read_at").isEmpty() }
+                    unreadNotifCount = unreadRows.size
+                    unreadNotifBadge?.apply {
+                        text = if (unreadNotifCount > 99) "99+" else unreadNotifCount.toString()
+                        visibility = if (unreadNotifCount > 0) View.VISIBLE else View.GONE
+                    }
+                    notifBannerContainer.removeAllViews()
+                    val permGranted = Build.VERSION.SDK_INT < 33 ||
+                        checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                    val hasDeviceToken = PushRegistration.deviceToken(this) != null
+                    val pushOk = permGranted && hasDeviceToken
+                    val statusBanner = card(addToScreen = false) {
+                        addView(TextView(this@MainActivity).apply {
+                            text = if (pushOk) {
+                                text("🔔 إشعارات الهاتف الفورية مفعّلة وجاهزة", "🔔 Mobile push notifications are active")
+                            } else {
+                                text("⚠️ إشعارات الهاتف غير مفعّلة بالكامل", "⚠️ Mobile push notifications need activation")
+                            }
+                            textSize = 13f
+                            typeface = Typeface.create(cairoFont, Typeface.BOLD)
+                            setTextColor(Color.parseColor(if (pushOk) (if (dark) "#34D399" else "#059669") else (if (dark) "#FBBF24" else "#B45309")))
+                        })
+                        val btnRow = LinearLayout(this@MainActivity).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                                topMargin = dp(8)
+                            }
+                        }
+                        if (!pushOk) {
+                            val enableBtn = Button(this@MainActivity).apply {
+                                text = text("🔔 تفعيل الإشعارات", "🔔 Enable Push")
+                                textSize = 11.5f
+                                typeface = Typeface.create(cairoFont, Typeface.BOLD)
+                                setTextColor(Color.WHITE)
+                                isAllCaps = false
+                                includeFontPadding = false
+                                minHeight = 0
+                                minimumHeight = 0
+                                setPadding(dp(8), dp(8), dp(8), dp(8))
+                                background = roundedDrawable(Color.parseColor("#0F766E"), 8f)
+                                setOnClickListener {
+                                    if (!permGranted && Build.VERSION.SDK_INT >= 33 && !shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS)) {
+                                        ensurePushPermission(true)
+                                        try {
+                                            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                                        } catch (_: Exception) {}
+                                    } else {
+                                        ensurePushPermission(true)
+                                    }
+                                }
+                            }
+                            btnRow.addView(enableBtn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(4) })
+                        }
+                        if (unreadRows.isNotEmpty()) {
+                            val markAllBtn = Button(this@MainActivity).apply {
+                                text = text("✓ تحديد الكل كمقروء (${unreadRows.size})", "✓ Mark All Read (${unreadRows.size})")
+                                textSize = 11.5f
+                                typeface = Typeface.create(cairoFont, Typeface.BOLD)
+                                setTextColor(Color.parseColor(if (dark) "#2DD4BF" else "#0F766E"))
+                                isAllCaps = false
+                                includeFontPadding = false
+                                minHeight = 0
+                                minimumHeight = 0
+                                setPadding(dp(8), dp(8), dp(8), dp(8))
+                                background = roundedDrawable(Color.TRANSPARENT, 8f, Color.parseColor(if (dark) "#115E59" else "#A7F3D0"))
+                                setOnClickListener {
+                                    var rem = unreadRows.size
+                                    unreadRows.forEach { n ->
+                                        call("notifications/${n.optString("id")}/read", "POST", JSONObject(), onError = {
+                                            rem--
+                                            if (rem == 0) listing("notifications")
+                                        }) {
+                                            rem--
+                                            if (rem == 0) listing("notifications")
+                                        }
+                                    }
+                                }
+                            }
+                            btnRow.addView(markAllBtn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                        }
+                        if (btnRow.childCount > 0) addView(btnRow)
+                    }
+                    safeAddView(notifBannerContainer, statusBanner)
+                }
 
                 fun applyFilter() {
                     val q = searchInput.text.toString().trim().lowercase()
@@ -3692,6 +4078,14 @@ class MainActivity : Activity() {
                     key == "status" && entity == "leases" -> listOf("active", "ended")
                     key == "priority" -> listOf("normal", "low", "urgent")
                     key == "category" && entity == "support_tickets" -> listOf("technical", "billing", "accounting", "general")
+                    key == "status" && entity == "tickets" -> when (initial) {
+                        "open" -> listOf("open", "assigned", "in_progress")
+                        "assigned" -> listOf("assigned", "in_progress", "open")
+                        "in_progress" -> listOf("in_progress", "resolved", "assigned")
+                        "resolved" -> if (role in listOf("admin", "manager")) listOf("resolved", "closed", "in_progress") else listOf("resolved", "in_progress")
+                        "closed" -> listOf("closed")
+                        else -> listOf("open", "assigned", "in_progress")
+                    }
                     key == "status" -> listOf("open", "assigned", "in_progress", "resolved", "closed")
                     else -> emptyList()
                 }
@@ -3806,10 +4200,15 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         setIntent(intent)
         pendingNotificationOrg = intent.getStringExtra("notification_org").orEmpty()
+            .ifEmpty { intent.getStringExtra("org_id").orEmpty() }
+        val wantsNotifications = intent.extras?.getBoolean("open_notifications", false) == true ||
+            intent.hasExtra("open_notifications") || intent.hasExtra("notification_id")
+        if (wantsNotifications) pendingNotifications = true
         handleAuth(intent)
-        if (token.isNotEmpty()) {
+        if (token.isNotEmpty() && organizations.length() > 0) {
             applyNotificationOrg()
-            if (intent.hasExtra("open_notifications") || intent.hasExtra("notification_id")) {
+            if (pendingNotifications) {
+                pendingNotifications = false
                 listing("notifications")
             }
         }
@@ -3861,6 +4260,9 @@ class MainActivity : Activity() {
                 profile()
             }
         }
+        outlineButton(text("🔔 فحص وتفعيل إشعارات الهاتف", "🔔 Check & Enable Push Notifications")) {
+            ensurePushPermission(true)
+        }
     }
 
     /** Ask on Android 13+ before touching FCM; denial simply keeps the app usable. */
@@ -3874,17 +4276,32 @@ class MainActivity : Activity() {
     }
 
     private fun registerPush(showResult: Boolean = false) {
-        FirebaseMessaging.getInstance().token.addOnSuccessListener { device ->
-            PushRegistration.saveDeviceToken(this, device)
-            if (token.isNotEmpty()) {
-                // Same registration path used by onNewToken for rotated device tokens.
-                PushRegistration.register(this, device, token) { ok ->
-                    if (ok && showResult && !isFinishing && !isDestroyed) {
-                        Toast.makeText(this, text("تم تفعيل الإشعارات بنجاح", "Notifications enabled successfully"), Toast.LENGTH_SHORT).show()
+        FirebaseMessaging.getInstance().token
+            .addOnSuccessListener { device ->
+                PushRegistration.saveDeviceToken(this, device)
+                if (token.isNotEmpty()) {
+                    // Same registration path used by onNewToken for rotated device tokens.
+                    PushRegistration.register(this, device, token) { ok ->
+                        if (showResult && !isFinishing && !isDestroyed) {
+                            Toast.makeText(
+                                this,
+                                if (ok) text("تم تفعيل الإشعارات بنجاح", "Notifications enabled successfully")
+                                else text("تعذر تسجيل الجهاز لدى الخادم", "Could not register device for push"),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     }
                 }
             }
-        }
+            .addOnFailureListener { e ->
+                if (showResult && !isFinishing && !isDestroyed) {
+                    Toast.makeText(
+                        this,
+                        text("تعذر جلب رمز الإشعارات: ", "Push token error: ") + (e.message ?: ""),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
     }
 
     @Deprecated("Platform permission callback compatibility")

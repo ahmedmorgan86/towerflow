@@ -1851,6 +1851,7 @@ dialog .actions { justify-content: flex-end; border-top: 1px solid var(--line); 
 [data-theme="dark"] .tower-selector-pill {
   background: #17243b;
   border-color: #27394e;
+  color-scheme: dark;
 }
 
 .tower-selector-pill .tower-icon {
@@ -1861,12 +1862,12 @@ dialog .actions { justify-content: flex-end; border-top: 1px solid var(--line); 
 
 .tower-selector-pill select {
   border: 0 !important;
-  border-radius: 0 !important;
+  border-radius: 9999px !important;
   background: transparent !important;
   font-size: 0.85rem;
   font-weight: 700;
   color: var(--text, #0f172a);
-  padding: 2px 4px !important;
+  padding: 2px 6px !important;
   margin: 0 !important;
   width: auto !important;
   max-width: 190px;
@@ -1876,14 +1877,58 @@ dialog .actions { justify-content: flex-end; border-top: 1px solid var(--line); 
   outline: none !important;
 }
 
-.tower-selector-pill select:focus {
+.tower-selector-pill select:focus,
+.tower-selector-pill select:focus-visible {
   outline: none !important;
   box-shadow: none !important;
   border-color: transparent !important;
 }
 
 [data-theme="dark"] .tower-selector-pill select {
-  color: #f1f5f9;
+  color: #f1f5f9 !important;
+  background-color: #17243b !important;
+  color-scheme: dark;
+}
+
+select option,
+select optgroup {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+.dark select option,
+.dark select optgroup,
+[data-theme="dark"] select option,
+[data-theme="dark"] select optgroup {
+  background-color: #111827 !important;
+  color: #f8fafc !important;
+}
+
+.notif-bell-btn {
+  position: relative;
+}
+
+.notif-badge-dot {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+  border: 1.5px solid var(--surface, #ffffff);
+  pointer-events: none;
+}
+
+[data-theme="dark"] .notif-badge-dot,
+.dark .notif-badge-dot {
+  border-color: #0f131d;
 }
 
 /* Horizontal Tabs Row */
@@ -2452,8 +2497,9 @@ html[dir="rtl"] .app-title {
 }
 
 .dark .tower-selector-pill select, [data-theme="dark"] .tower-selector-pill select {
-  background: transparent !important;
+  background: #17243b !important;
   border-color: transparent !important;
+  color-scheme: dark;
 }
 
 .dark input:focus, [data-theme="dark"] input:focus,
@@ -2461,6 +2507,15 @@ html[dir="rtl"] .app-title {
 .dark textarea:focus, [data-theme="dark"] textarea:focus {
   border-color: #2dd4bf !important;
   box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.2) !important;
+}
+
+.dark .tower-selector-pill select:focus,
+[data-theme="dark"] .tower-selector-pill select:focus,
+.dark .tower-selector-pill select:focus-visible,
+[data-theme="dark"] .tower-selector-pill select:focus-visible {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
 }
 
 /* Standard Buttons (scoped so nav-tabs, text-buttons, pills keep clean styling) */

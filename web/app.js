@@ -346,7 +346,7 @@ function appHeader(){
         <div class="app-bar-end">
           <div class="actions">
             ${toggles()}
-            <button class="icon-button" data-go="notifications" aria-label="${t('notifications')}" title="${t('notifications')}">${icon('bell',18)}</button>
+            <button class="icon-button notif-bell-btn" data-go="notifications" aria-label="${t('notifications')}" title="${t('notifications')}">${icon('bell',18)}<span class="notif-badge-dot" id="notif-unread-badge" hidden></span></button>
           </div>
           <button class="profile profile-link" data-go="profile">
             <div class="avatar">${me.user.avatar?`<img src="${escape(me.user.avatar)}" alt="">`:escape(me.user.name.slice(0,1))}</div>
@@ -491,10 +491,22 @@ async function render(){
     else if(page==='settings')settings();
     else if(page==='members')await members();
     else await listing(page);
+    updateNotifBadge();
   }catch(e){
     $('#content').innerHTML=head(t(page))+`<div class="notice" role="alert">${escape(e.message)}</div><button id="retry">${localText('إعادة المحاولة','Retry')}</button>`;
     $('#retry').onclick=render;
   }finally{busy=false;}
+}
+
+async function updateNotifBadge(){
+  const badge = $('#notif-unread-badge');
+  if (!badge || !org) return;
+  try {
+    const list = page === 'notifications' && Array.isArray(cache.notifications) ? cache.notifications : await api('notifications?limit=100');
+    const unread = Array.isArray(list) ? list.filter(x => !x.read_at).length : 0;
+    badge.hidden = unread === 0;
+    badge.textContent = unread > 99 ? '99+' : String(unread);
+  } catch {}
 }
 
 const normOcc = s => { const v = String(s || 'residing').split(',')[0].trim(); return ['residing','closed','finishing'].includes(v) ? v : 'residing'; };
@@ -1047,12 +1059,19 @@ function rowActionsMarkup(entity, x){
    else if (x.status === 'in_progress') btns.push(`<button type="button" data-ticket-move="${x.id}" data-to="resolved" class="ghost ticket-step-btn ok">✅ ${localText('تم الحل','Resolve')}</button>`);
    else if (x.status === 'resolved' && ['admin','manager'].includes(role())) btns.push(`<button type="button" data-ticket-move="${x.id}" data-to="closed" class="ghost ticket-step-btn">🔒 ${localText('إغلاق','Close')}</button>`);
  }
+ if (entity === 'notifications') {
+   if (!x.read_at) btns.push(`<button type="button" class="primary" data-read-notif="${x.id}">✓ ${localText('تحديد كمقروء','Mark read')}</button>`);
+   else btns.push(`<span class="badge">${localText('مقروء','Read')}</span>`);
+ }
  return btns.join('');
 }
 
 function formatCellValue(k, v, row={}){
  if (['status','priority'].includes(k)) {
    return `<span class="badge ${['pending','urgent','draft','open','high','critical'].includes(v)?'warn':''}">${escape(t(v))}</span>`;
+ }
+ if (k === 'message' && !row.read_at && page === 'notifications') {
+   return `<span class="badge warn" style="margin-inline-end:6px">${localText('جديد','New')}</span>` + escape(display(k, v));
  }
  if (k === 'occupancy_state') return occBadgeHtml(v, true);
  if (k === 'unit_number' && !v && row.name) return escape(row.name);
@@ -1067,9 +1086,10 @@ async function listing(entity){
  await Promise.all(deps.map(rows));
 
  const batchBtn = (entity==='units' && canWrite('units')) ? `<button type="button" data-quick="units_batch">⚡ ${localText('توليد أدوار وشقق','Batch Units')}</button>` : '';
+ const readAllBtn = (entity==='notifications' && data.some(x=>!x.read_at)) ? `<button type="button" id="read-all-notifs">✓ ${localText('تحديد الكل كمقروء','Mark all read')}</button>` : '';
  $('#content').innerHTML=head(
    t(entity),
-   `<button id="export">${t('export')}</button>${batchBtn}${(schemas[entity]||entity==='journals')&&canWrite(entity)?`<button class="primary" id="add">＋ ${t('add')}</button>`:''}`
+   `${readAllBtn}<button id="export">${t('export')}</button>${batchBtn}${(schemas[entity]||entity==='journals')&&canWrite(entity)?`<button class="primary" id="add">＋ ${t('add')}</button>`:''}`
  )+`
    <div class="table-toolbar">
      <div class="search-wrap">${icon('search',18)}<input id="search" class="search" aria-label="${t('search')}" placeholder="${t('search')}"></div>
@@ -1139,9 +1159,13 @@ async function listing(entity){
    document.querySelectorAll('[data-approve-proof]').forEach(b=>b.onclick=()=>perform(()=>api(`payment_proofs/${b.dataset.approveProof}/review`,{method:'POST',body:JSON.stringify({decision:'approved'})})));
    document.querySelectorAll('[data-reject-proof]').forEach(b=>b.onclick=()=>modal(t('reject'),field('reason','',{optional:false}),res=>api(`payment_proofs/${b.dataset.rejectProof}/review`,{method:'POST',body:JSON.stringify({decision:'rejected',rejection_reason:res.reason})})));
    document.querySelectorAll('[data-exempt-fine]').forEach(b=>b.onclick=()=>modal(t('exempt_btn'),field('reason','',{optional:false}),res=>api(`fines/${b.dataset.exemptFine}/exempt`,{method:'POST',body:JSON.stringify({reason:res.reason})})));
+   document.querySelectorAll('[data-read-notif]').forEach(b=>b.onclick=()=>perform(()=>api(`notifications/${b.dataset.readNotif}/read`,{method:'POST',body:'{}'})));
  };
 
  draw(data);
+ if ($('#read-all-notifs')) {
+   $('#read-all-notifs').onclick = () => perform(() => Promise.all(data.filter(x => !x.read_at).map(x => api(`notifications/${x.id}/read`, { method: 'POST', body: '{}' }))));
+ }
  $('#search').oninput=e=>{const q=e.target.value.toLowerCase();draw(data.filter(x=>cols.some(k=>String(display(k,x[k])).toLowerCase().includes(q))));};
  $('#export').onclick=()=>csv(entity,cols,data);
  if($('#add'))$('#add').onclick=()=>entity==='journals'?journalForm():editor(entity);
