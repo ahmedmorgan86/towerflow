@@ -65,7 +65,7 @@ Object.assign(words,{
  collections:['التحصيل الشهري للشقق','Monthly Unit Collections'],resident_messages:['رسائل سكان الأبراج','Resident messages'],platform_owner:['مالك التطبيق','App owner'],
  recurring_charges:['المستحقات الدورية','Recurring charges'],maintenance_plans:['الصيانة الوقائية','Preventive maintenance'],
  accounting_periods:['الفترات المحاسبية','Accounting periods'],profile:['الملف الشخصي','My profile'],
- debit_account:['الحساب المدين','Debit account'],credit_account:['الحساب الدائن','Credit account'],tower:['برج','Tower'],ownership_type:['نوع الحيازة / الملكية','Ownership type'],rental:['إيجار','Rental'],owned_units:['وحدات تمليك','Owned units'],rented_units:['وحدات مؤجرة','Rented units'],payer_responsibility:['المسؤول عن الدفع','Payer responsibility'],
+ debit_account:['الحساب المدين','Debit account'],credit_account:['الحساب الدائن','Credit account'],tower:['برج سكني','Tower'],building:['عمارة / مبنى','Building'],payment_channel:['قناة الدفع','Payment Channel'],ownership_type:['نوع الحيازة / الملكية','Ownership type'],rental:['إيجار','Rental'],owned_units:['وحدات تمليك','Owned units'],rented_units:['وحدات مؤجرة','Rented units'],payer_responsibility:['المسؤول عن الدفع','Payer responsibility'],
  bank_transfer:['تحويل بنكي','Bank transfer'],card:['بطاقة دفع إلكتروني','Card'],other:['طريقة أخرى','Other'],
  monthly:['شهري','Monthly'],quarterly:['ربع سنوي','Quarterly'],yearly:['سنوي','Yearly'],annual:['سنوي','Annual'],one_time:['مرة واحدة','One-time'],
  general:['عام','General'],billing:['فواتير ومطالبات','Billing'],accounting:['محاسبة ومالية','Accounting'],technical:['فني وتقني','Technical'],security:['أمن وسلامة','Security'],
@@ -178,28 +178,28 @@ document.addEventListener('click',async e=>{
 
 function auth(register=false){
  theme();document.body.classList.remove('nav-open');
- $('#app').innerHTML=`<main class="auth"><section class="auth-art">${brand()}<div class="auth-story"><div class="eyebrow">${localText('إدارة الأبراج والعمارات · اتحاد الشاغلين','TOWER & SANDOK SYSTEM')}</div><h1>${localText('صندوق وخزينة العمارة.<br>إدارة أسهل وتحصيل أسرع.','Smart Building Management.<br>Simple, direct & effortless.')}</h1><p class="story-desc">${localText('متابعة رصيد الخزينة، اشتراكات الشقق الشهرية، التحصيل اللحظي عبر إنستاباي والمحافظ الإلكترونية، والتواصل المباشر مع الملاك والسكان عبر واتساب.','Manage treasury balance, monthly dues, instant WhatsApp reminders, and InstaPay / E-Wallet payments.')}</p>${architecture()}<div class="auth-benefits"><span>${icon('check',15)}${localText('صندوق وخزينة العمارة','Building Sandok')}</span><span>${icon('check',15)}${localText('إنستاباي ومحافظ ذكية','InstaPay & Wallets')}</span><span>${icon('check',15)}${localText('تواصل واتساب مباشر','Instant WhatsApp')}</span></div><a href="/TowerFlow-latest.apk" download="TowerFlow-v0.10.0.apk" class="auth-app-badge"><span class="live-pulse-dot"></span>${icon('android',16)} <span>${localText('تطبيق أندرويد متاح الآن v0.10.0 (APK)','Native Android APK v0.10.0 Available')}</span></a></div><div class="foot">© Ahmed Morgan ${new Date().getFullYear()} · TowerFlow ${localText('لإدارة الأبراج','Tower Management')}</div></section><section class="auth-main"><div class="auth-mobile-brand">${brand()}</div><div class="auth-tools">${toggles()}</div><form id="authform"><div class="login-symbol">${icon(register?'building':'shield',24)}</div><h1>${localText(register?'ابدأ مع TowerFlow':'أهلًا بعودتك',register?'Your workspace starts here':'Welcome back')}</h1><p>${localText(register?'أنشئ حسابك لإدارة برجك وصندوق العمارة.':'سجّل دخولك لمتابعة صندوق العمارة والشقق والتحصيلات.',register?'Create an account to manage your tower and sandok.':'Sign in to manage your building and dues.')}</p>${register?`<label>${t('name')}<input name="name" required maxlength="160" autocomplete="name" placeholder="${localText('اسمك الكامل','Your full name')}"></label><label>${t('organization')}<input name="organization" required maxlength="160" autocomplete="organization" placeholder="${localText('اسم البرج أو اتحاد الشاغلين','Tower / HOA Name')}"></label>`:''}<label>${t('email')}<input name="email" type="email" required autocomplete="email" placeholder="name@company.com"></label><label>${localText('كلمة المرور','Password')}<input name="password" type="password" minlength="12" maxlength="128" required autocomplete="${register?'new-password':'current-password'}" placeholder="${localText('12 حرفًا على الأقل','At least 12 characters')}"></label><div class="error" id="autherror" role="alert"></div><button class="primary" type="submit">${t(register?'signup':'signin')}${icon('arrow',17)}</button><div class="auth-divider">${localText('أو','or')}</div><button type="button" class="google-button" id="google-login"><span aria-hidden="true">G</span>${localText('المتابعة باستخدام Google','Continue with Google')}</button><p id="google-note" class="muted" role="status"></p><div class="auth-switch"><span>${localText(register?'لديك حساب بالفعل؟':'ليس لديك حساب بعد؟',register?'Already have an account?':'New to TowerFlow?')}</span><button type="button" class="text-button" id="switchauth">${localText(register?'تسجيل الدخول':'إنشاء حساب',register?'Sign in':'Create an account')}</button></div><div class="app-download-card">
+ $('#app').innerHTML=`<main class="auth"><section class="auth-art">${brand()}<div class="auth-story"><div class="eyebrow">${localText('إدارة الأبراج والعمارات · اتحاد الشاغلين','TOWER & SANDOK SYSTEM')}</div><h1>${localText('صندوق وخزينة العمارة.<br>إدارة أسهل وتحصيل أسرع.','Smart Building Management.<br>Simple, direct & effortless.')}</h1><p class="story-desc">${localText('متابعة رصيد الخزينة، اشتراكات الشقق الشهرية، التحصيل اللحظي عبر إنستاباي والمحافظ الإلكترونية، والتواصل المباشر مع الملاك والسكان عبر واتساب.','Manage treasury balance, monthly dues, instant WhatsApp reminders, and InstaPay / E-Wallet payments.')}</p>${architecture()}<div class="auth-benefits"><span>${icon('check',15)}${localText('صندوق وخزينة العمارة','Building Sandok')}</span><span>${icon('check',15)}${localText('إنستاباي ومحافظ ذكية','InstaPay & Wallets')}</span><span>${icon('check',15)}${localText('تواصل واتساب مباشر','Instant WhatsApp')}</span></div><a href="/TowerFlow-latest.apk" download="TowerFlow-v0.10.0.apk" class="auth-app-badge"><span class="live-pulse-dot"></span>${icon('android',16)} <span>${localText('تطبيق أندرويد متاح الآن v0.10.0 (APK)','Native Android APK v0.10.0 Available')}</span></a></div><div class="foot">© Ahmed Morgan ${new Date().getFullYear()} · TowerFlow ${localText('لإدارة الأبراج','Tower Management')}</div></section><section class="auth-main"><div class="auth-mobile-top"><div class="auth-mobile-brand">${brand()}</div><div class="auth-tools">${toggles()}</div></div><div class="auth-stack"><form id="authform"><div class="login-symbol">${icon(register?'building':'shield',22)}</div><h1>${localText(register?'ابدأ مع TowerFlow':'أهلًا بعودتك',register?'Your workspace starts here':'Welcome back')}</h1><p>${localText(register?'أنشئ حسابك لإدارة برجك وصندوق العمارة.':'سجّل دخولك لمتابعة صندوق العمارة والشقق والتحصيلات.',register?'Create an account to manage your tower and sandok.':'Sign in to manage your building and dues.')}</p>${register?`<label>${t('name')}<input name="name" required maxlength="160" autocomplete="name" placeholder="${localText('اسمك الكامل','Your full name')}"></label><label>${t('organization')}<input name="organization" required maxlength="160" autocomplete="organization" placeholder="${localText('اسم البرج أو اتحاد الشاغلين','Tower / HOA Name')}"></label>`:''}<label>${t('email')}<input name="email" type="email" required autocomplete="email" placeholder="name@company.com"></label><label>${localText('كلمة المرور','Password')}<input name="password" type="password" minlength="12" maxlength="128" required autocomplete="${register?'new-password':'current-password'}" placeholder="${localText('12 حرفًا على الأقل','At least 12 characters')}"></label><div class="error" id="autherror" role="alert"></div><button class="primary" type="submit">${t(register?'signup':'signin')}${icon('arrow',17)}</button><div class="auth-divider">${localText('أو','or')}</div><button type="button" class="google-button" id="google-login"><span aria-hidden="true">G</span>${localText('المتابعة باستخدام Google','Continue with Google')}</button><p id="google-note" class="muted" role="status"></p><div class="auth-switch"><span>${localText(register?'لديك حساب بالفعل؟':'ليس لديك حساب بعد؟',register?'Already have an account?':'New to TowerFlow?')}</span><button type="button" class="text-button" id="switchauth">${localText(register?'تسجيل الدخول':'إنشاء حساب',register?'Sign in':'Create an account')}</button></div></form><div class="app-download-card">
   <div class="app-download-row">
     <div class="app-download-content">
-      <div class="app-download-icon">${icon('android',24)}</div>
+      <div class="app-download-icon">${icon('android',22)}</div>
       <div class="app-download-text">
         <div class="app-download-title-row">
           <strong>${localText('تطبيق TowerFlow للأندرويد','TowerFlow Android App')}</strong>
           <span class="app-version-badge">v0.10.0</span>
         </div>
-        <small>${localText('تحميل مباشر للأجهزة الذكية ومتابعة الصندوق والتحصيل','Direct APK download for Android devices')}</small>
+        <small>${localText('تحميل مباشر لمتابعة الصندوق والتحصيل من هاتفك','Direct APK download for Android devices')}</small>
       </div>
     </div>
     <a href="/TowerFlow-latest.apk" download="TowerFlow-v0.10.0.apk" class="app-download-qr" aria-label="${localText('امسح رمز QR لتحميل التطبيق','Scan the QR code to download the app')}">
-      <img src="/download-qr.png?v=0.10.0" width="88" height="88" alt="${localText('رمز QR لتحميل تطبيق TowerFlow v0.10.0','QR code to download TowerFlow v0.10.0')}">
+      <img src="/download-qr.png?v=0.10.0" width="76" height="76" alt="${localText('رمز QR لتحميل تطبيق TowerFlow v0.10.0','QR code to download TowerFlow v0.10.0')}">
     </a>
   </div>
-  <small class="app-qr-hint">${localText('امسح رمز QR من هاتفك للتحميل المباشر','Scan the QR code with your phone to download')}</small>
   <a href="/TowerFlow-latest.apk" download="TowerFlow-v0.10.0.apk" class="app-download-btn">
-    ${icon('android',18)} <span>${localText('تحميل التطبيق للأندرويد (APK)','Download Android APK')}</span>
+    ${icon('android',17)} <span>${localText('تحميل تطبيق الأندرويد (APK)','Download Android APK')}</span>
   </a>
-</div><details class="install-guide"><summary>${localText('تعليمات التثبيت وتخطي تحذير الحماية المعتاد','Installation guide & Play Protect steps')}</summary><div class="install-steps"><p>1. ${localText('عند بدء التنزيل: اختر <b>تنزيل على أي حال (Download anyway)</b>.','When downloading: tap <b>Download anyway</b>.')}</p><p>2. ${localText('عند فتح الملف: اضغط <b>الإعدادات</b> ثم فعّل <b>السماح بتثبيت التطبيقات من هذا المصدر</b>.','When opening: tap <b>Settings</b> and enable <b>Allow from this source</b>.')}</p><p>3. ${localText('إذا ظهر تنبيه Play Protect: اضغط <b>مزيد من التفاصيل (More details)</b> ثم <b>التثبيت على أي حال (Install anyway)</b> — الحزمة أصلية وموقعة بشهادة TowerFlow الرسمية.','If Play Protect warns: tap <b>More details</b> then <b>Install anyway</b> — The APK is clean and officially signed.')}</p><p>4. ${localText('إذا ظهر تعارض في الحزمة (Package conflicts): احذف النسخة القديمة من الهاتف أولاً ثم ثبّت هذه الحزمة.','If you get a package conflict error: uninstall the previous version from your phone first, then install.')}</p></div></details><p class="privacy-link"><a href="/privacy.html">${localText('الخصوصية وبياناتك','Privacy & your data')}</a></p><div class="auth-security">${icon('shield',14)}${localText('بيانات مؤسستك معزولة ومحمية بصلاحيات الوصول','Your workspace is isolated and protected by access controls')}</div></form></section></main>`;
- api('auth/providers').then(p=>{if(!p.google)$('#google-note')&&( $('#google-note').textContent=localText('الدخول بجوجل بانتظار تفعيل إعدادات الحساب. يمكنك استخدام البريد الآن.','Google is awaiting account setup. Email sign-in is available.'));}).catch(()=>{});
+  <details class="install-guide"><summary>${localText('تعليمات التثبيت وتخطي تحذير الحماية','Installation guide & Play Protect steps')}</summary><div class="install-steps"><p>1. ${localText('عند بدء التنزيل: اختر <b>تنزيل على أي حال (Download anyway)</b>.','When downloading: tap <b>Download anyway</b>.')}</p><p>2. ${localText('عند فتح الملف: اضغط <b>الإعدادات</b> ثم فعّل <b>السماح بتثبيت التطبيقات من هذا المصدر</b>.','When opening: tap <b>Settings</b> and enable <b>Allow from this source</b>.')}</p><p>3. ${localText('إذا ظهر تنبيه Play Protect: اضغط <b>مزيد من التفاصيل (More details)</b> ثم <b>التثبيت على أي حال (Install anyway)</b> — الحزمة أصلية وموقعة بشهادة TowerFlow الرسمية.','If Play Protect warns: tap <b>More details</b> then <b>Install anyway</b> — The APK is clean and officially signed.')}</p><p>4. ${localText('إذا ظهر تعارض في الحزمة (Package conflicts): احذف النسخة القديمة من الهاتف أولاً ثم ثبّت هذه الحزمة.','If you get a package conflict error: uninstall the previous version from your phone first, then install.')}</p></div></details>
+</div><div class="auth-meta-footer"><a href="/privacy.html">${localText('الخصوصية وبياناتك','Privacy & your data')}</a><span>·</span><span class="auth-security">${icon('shield',14)}${localText('بيانات مؤسستك معزولة ومحمية','Workspace isolated & encrypted')}</span></div></div></section></main>`;
+ api('auth/providers').then(p=>{if(!p.google)$('#google-note')&&( $('#google-note').textContent=localText('الدخول بجوجل غير مفعّل حالياً؛ يمكنك التسجيل بالبريد الإلكتروني.','Google sign-in is not configured yet; email sign-in is available.'));}).catch(()=>{});
  $('#google-login').onclick=()=>{location.href='/api/auth/google/start';};
  const googleError=new URLSearchParams(location.search).get('google_error');if(googleError)$('#autherror').textContent=googleError;
  $('#switchauth').onclick=()=>auth(!register);
@@ -208,9 +208,16 @@ function auth(register=false){
 
 function role(){return me?.organizations.find(x=>x.id===org)?.role;}
 function baseAllowed(){
- if(role()==='technician')return ['properties','units','tickets','announcements','notifications','support_tickets','cameras','profile','settings'];
+ if(role()==='technician')return ['properties','units','tickets','assets','maintenance_plans','announcements','notifications','support_tickets','cameras','profile','settings'];
  if(role()==='resident')return ['portal','invoices','payment_proofs','tickets','announcements','notifications','support_tickets','cameras','profile','settings'];
- return ['dashboard','collections','properties','units','expenses','tickets','payment_proofs','reports','announcements','notifications','support_tickets','cameras',...(['admin','manager'].includes(role())?['members']:[]),'profile','settings'];
+ return [
+   'dashboard','collections','units','properties','expenses','tickets','payment_proofs','reports','cameras',
+   'parties','invoices','receipts','announcements','notifications','support_tickets',
+   'money_accounts','fines','credit_balances','recurring_charges','maintenance_plans','accounting_periods',
+   'assets','technicians','accounts','journals','audit_logs',
+   ...(['admin','manager'].includes(role())?['members']:[]),
+   'profile','settings'
+ ];
 }
 function allowed(){
  return [...new Set([...baseAllowed(),...(['admin','manager'].includes(role())?['resident_messages']:[])])];
@@ -221,32 +228,100 @@ async function boot(){
 async function rows(entity){return cache[entity]=await api(entity);}
 function head(title,action=''){
  const desc=descriptions[page]?.[lang==='ar'?0:1]||localText('إدارة واضحة لكل التفاصيل، في مكان واحد.','Every detail, organized in one place.');
- return `<div class="pagehead"><div><h1>${escape(title)}</h1><p>${escape(desc)}</p></div><div class="actions">${action}</div></div>`;
+ return `<div class="pagehead"><div><h1>${escape(title)}</h1><p>${escape(desc)}</p></div>${action?`<div class="actions">${action}</div>`:''}</div>`;
+}
+
+function moreGroups(){
+ const available = allowed();
+ const isRes = role() === 'resident';
+ if (isRes) {
+   return [{
+     title: localText('خدمات الساكن والحساب','Resident Services'),
+     items: [
+       ['portal', localText('الرئيسية','Home'), 'home'],
+       ['invoices', localText('مستحقاتي والفواتير','My Invoices'), 'wallet'],
+       ['payment_proofs', localText('إثباتات السداد','Payment Proofs'), 'check'],
+       ['tickets', localText('طلبات الصيانة','Maintenance'), 'tool'],
+       ['announcements', localText('إعلانات البرج','Announcements'), 'bell'],
+       ['cameras', localText('كاميرات العقار','Cameras'), 'shield'],
+       ['support_tickets', localText('الدعم الفني','Support'), 'shield'],
+       ['notifications', localText('الإشعارات','Notifications'), 'bell'],
+       ['profile', localText('الملف الشخصي','Profile'), 'people'],
+       ['settings', localText('الإعدادات','Settings'), 'settings']
+     ].filter(([k])=>available.includes(k))
+   }];
+ }
+ const groups = [
+   {
+     title: localText('إدارة البرج والسكان','Tower & Residents'),
+     items: [
+       ['properties', localText('الأبراج والعمارات','Towers & Buildings'), 'building'],
+       ['units', localText('الشقق والوحدات','Units & Condos'), 'home'],
+       ['parties', localText('الملاك والشاغلون','Residents & Owners'), 'people'],
+       ['collections', localText('التحصيل الشهري','Monthly Collections'), 'wallet'],
+       ['payment_proofs', localText('إثباتات التحويل','Payment Proofs'), 'check'],
+       ['announcements', localText('إعلانات السكان','Announcements'), 'bell'],
+       ['resident_messages', localText('رسائل جماعية للسكان','Resident Broadcasts'), 'bell']
+     ]
+   },
+   {
+     title: localText('المالية والمحاسبة','Finance & Accounting'),
+     items: [
+       ['expenses', localText('مصروفات الصندوق','Sandok Expenses'), 'chart'],
+       ['invoices', localText('المطالبات والفواتير','Dues & Invoices'), 'file'],
+       ['receipts', localText('سندات القبض','Receipts'), 'wallet'],
+       ['money_accounts', localText('الخزائن والحسابات البنكية','Money Accounts'), 'wallet'],
+       ['fines', localText('الغرامات والتأخير','Fines'), 'clock'],
+       ['credit_balances', localText('الأرصدة الدائنة','Credit Balances'), 'wallet'],
+       ['recurring_charges', localText('المستحقات الدورية','Recurring Charges'), 'wallet'],
+       ['reports', localText('التقارير المالية','Financial Reports'), 'chart'],
+       ['accounts', localText('دليل الحسابات','Accounts'), 'chart'],
+       ['journals', localText('دفتر اليومية','Journals'), 'file'],
+       ['accounting_periods', localText('الفترات المحاسبية','Accounting Periods'), 'file']
+     ]
+   },
+   {
+     title: localText('الصيانة والأمن والنظام','Maintenance, Cameras & System'),
+     items: [
+       ['tickets', localText('بلاغات الصيانة','Maintenance Tickets'), 'tool'],
+       ['maintenance_plans', localText('الصيانة الوقائية','Preventive Maintenance'), 'tool'],
+       ['assets', localText('الأصول والمرافق','Assets'), 'building'],
+       ['technicians', localText('الفنيون','Technicians'), 'people'],
+       ['cameras', localText('كاميرات العقار','Building Cameras'), 'shield'],
+       ['members', localText('المستخدمون والصلاحيات','Members & Roles'), 'people'],
+       ['support_tickets', localText('الدعم الفني','Support Tickets'), 'shield'],
+       ['audit_logs', localText('سجل التدقيق','Audit Trail'), 'shield'],
+       ['notifications', localText('الإشعارات','Notifications'), 'bell'],
+       ['profile', localText('الملف الشخصي','Profile'), 'people'],
+       ['settings', localText('إعدادات المنظومة','Settings'), 'settings']
+     ]
+   }
+ ];
+ return groups.map(g=>({...g,items:g.items.filter(([k])=>available.includes(k))})).filter(g=>g.items.length);
 }
 
 function appHeader(){
   const available = allowed();
   const isRes = role() === 'resident';
   const mainItems = isRes ? [
-    ['portal', localText('الرئيسية والصندوق','Dashboard'), 'home'],
-    ['invoices', localText('مستحقاتي الشهري','My Invoices'), 'wallet'],
+    ['portal', localText('الرئيسية','Home'), 'home'],
+    ['invoices', localText('مستحقاتي','My Invoices'), 'wallet'],
     ['payment_proofs', localText('إثبات سداد','Submit Proof'), 'check'],
-    ['tickets', localText('طلبات الصيانة','Maintenance'), 'tool'],
+    ['tickets', localText('الصيانة','Maintenance'), 'tool'],
     ['announcements', localText('الإعلانات','Announcements'), 'bell'],
-    ['cameras', localText('الكاميرات','Cameras'), 'shield'],
-    ['profile', localText('الملف الشخصي','Profile'), 'people']
-  ] : [
-    ['dashboard', localText('الرئيسية والصندوق','Sandok & Dashboard'), 'grid'],
-    ['collections', localText('التحصيل الشهري','Monthly Collections'), 'wallet'],
-    ['units', localText('الشقق والوحدات','Units & Condos'), 'home'],
-    ['properties', localText('الأبراج والعمارات','Towers'), 'building'],
-    ['expenses', localText('مصروفات الصندوق','Sandok Expenses'), 'chart'],
-    ['tickets', localText('الصيانة والخدمات','Maintenance'), 'tool'],
-    ['payment_proofs', localText('إثباتات التحويل','Payment Proofs'), 'check'],
-    ['announcements', localText('الإعلانات','Announcements'), 'bell'],
-    ['reports', localText('التقارير المالية','Financial Reports'), 'chart'],
     ['cameras', localText('الكاميرات','Cameras'), 'shield']
+  ] : [
+    ['dashboard', localText('الرئيسية والصندوق','Dashboard'), 'grid'],
+    ['collections', localText('التحصيل الشهري','Collections'), 'wallet'],
+    ['units', localText('الشقق','Units'), 'home'],
+    ['properties', localText('الأبراج','Towers'), 'building'],
+    ['expenses', localText('المصروفات','Expenses'), 'chart'],
+    ['tickets', localText('الصيانة','Maintenance'), 'tool'],
+    ['payment_proofs', localText('إثباتات التحويل','Proofs'), 'check'],
+    ['reports', localText('التقارير','Reports'), 'chart']
   ];
+  const visiblePrimary = mainItems.filter(([k])=>available.includes(k));
+  const isMoreActive = !visiblePrimary.some(([k])=>k===page);
 
   return `
     <header class="app-header">
@@ -256,7 +331,7 @@ function appHeader(){
             <img src="/logo.svg" alt="TowerFlow" class="app-logo">
             <div class="app-title-wrap">
               <span class="app-title">TowerFlow</span>
-              <span class="app-subtitle">${localText('إدارة الأبراج وصندوق العمارة','Tower Management')}</span>
+              <span class="app-subtitle">${localText('صندوق العمارة وإدارة الأبراج','Tower & Sandok')}</span>
             </div>
           </div>
 
@@ -271,7 +346,7 @@ function appHeader(){
         <div class="app-bar-end">
           <div class="actions">
             ${toggles()}
-            <button class="icon-button" data-go="notifications" aria-label="${t('notifications')}">${icon('bell',18)}</button>
+            <button class="icon-button" data-go="notifications" aria-label="${t('notifications')}" title="${t('notifications')}">${icon('bell',18)}</button>
           </div>
           <button class="profile profile-link" data-go="profile">
             <div class="avatar">${me.user.avatar?`<img src="${escape(me.user.avatar)}" alt="">`:escape(me.user.name.slice(0,1))}</div>
@@ -286,15 +361,56 @@ function appHeader(){
 
       <nav class="app-nav-tabs" aria-label="${localText('التنقل الرئيسي','Main Navigation')}">
         <div class="tabs-scroll-wrap">
-          ${mainItems.filter(([k])=>available.includes(k)).map(([k, label, ic]) => `
+          ${visiblePrimary.map(([k, label, ic]) => `
             <button data-page="${k}" class="nav-tab ${k === page ? 'active' : ''}" ${k === page ? 'aria-current="page"' : ''}>
-              ${icon(ic, 18)}
+              ${icon(ic, 17)}
               <span>${label}</span>
             </button>
           `).join('')}
+          <button type="button" class="nav-tab nav-more-trigger ${isMoreActive ? 'active' : ''}" id="desktop-more-btn" aria-expanded="false">
+            ${icon('menu', 17)}
+            <span>${localText('كل الأقسام','All Sections')}</span>
+          </button>
         </div>
       </nav>
     </header>
+  `;
+}
+
+function moreDrawer(){
+  const groups = moreGroups();
+  const isRes = role() === 'resident';
+  return `
+    <div class="more-drawer-backdrop" id="more-backdrop" hidden></div>
+    <aside class="more-drawer" id="more-drawer" aria-label="${localText('قائمة كل الأقسام','All Sections Menu')}" hidden>
+      <div class="more-drawer-head">
+        <div>
+          <strong>${localText('كل أقسام المنظومة','All Platform Sections')}</strong>
+          <small>${escape(me.organizations.find(x=>x.id===org)?.name || '')} · ${t(me.user.platform_owner?'platform_owner':role())}</small>
+        </div>
+        <button type="button" class="icon-button" id="more-close" aria-label="${localText('إغلاق','Close')}">✕</button>
+      </div>
+      <div class="more-drawer-body">
+        ${groups.map(g=>`
+          <div class="more-group">
+            <div class="more-group-title">${g.title}</div>
+            <div class="more-group-grid">
+              ${g.items.map(([k, label, ic])=>`
+                <button type="button" data-page="${k}" class="more-item ${k===page?'active':''}">
+                  ${icon(ic, 17)}
+                  <span>${label}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="more-drawer-foot">
+        <button type="button" class="ghost" data-global="language">${lang==='ar'?'English':'العربية'}</button>
+        <button type="button" class="ghost" data-global="theme">${dark?localText('☀️ الوضع النهاري','☀️ Light'):localText('🌙 الوضع الليلي','🌙 Dark')}</button>
+        <button type="button" class="danger" id="drawer-logout">${icon('logout',16)} ${t('logout')}</button>
+      </div>
+    </aside>
   `;
 }
 
@@ -303,18 +419,16 @@ function bottomNav(){
   const navItems = isRes ? [
     ['portal', localText('الرئيسية','Home'), 'home'],
     ['invoices', localText('مستحقاتي','Invoices'), 'wallet'],
-    ['tickets', localText('الصيانة','Maintenance'), 'tool'],
-    ['announcements', localText('الإعلانات','News'), 'bell'],
-    ['cameras', localText('الكاميرات','Cameras'), 'shield'],
-    ['profile', localText('حسابي','Profile'), 'people']
+    ['payment_proofs', localText('السداد','Pay'), 'check'],
+    ['tickets', localText('الصيانة','Tickets'), 'tool']
   ] : [
-    ['collections', localText('التحصيل','Collect'), 'wallet'],
     ['dashboard', localText('الرئيسية','Home'), 'grid'],
+    ['collections', localText('التحصيل','Collect'), 'wallet'],
     ['units', localText('الشقق','Units'), 'home'],
-    ['expenses', localText('المصروفات','Expenses'), 'chart'],
-    ['tickets', localText('الصيانة','Tickets'), 'tool'],
-    ['cameras', localText('الكاميرات','Cameras'), 'shield']
+    ['expenses', localText('المصروفات','Expenses'), 'chart']
   ];
+  const primaryKeys = navItems.map(x=>x[0]);
+  const moreActive = !primaryKeys.includes(page);
   return `<nav class="mobile-bottom-nav" aria-label="${localText('شريط التنقل السريع','Mobile Navigation')}">
     ${navItems.map(([k, label, ic]) => `
       <button data-page="${k}" class="mobile-bottom-nav-item ${k === page ? 'active' : ''}" ${k === page ? 'aria-current="page"' : ''}>
@@ -322,6 +436,10 @@ function bottomNav(){
         <span>${label}</span>
       </button>
     `).join('')}
+    <button type="button" id="mobile-more-btn" class="mobile-bottom-nav-item ${moreActive ? 'active' : ''}">
+      ${icon('menu', 19)}
+      <span>${localText('المزيد','More')}</span>
+    </button>
   </nav>`;
 }
 
@@ -342,13 +460,27 @@ async function render(){
           </footer>
         </div>
       </main>
+      ${moreDrawer()}
       ${bottomNav()}
     </div>
   `;
-  document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
+  const setDrawer = (open) => {
+    const dr = $('#more-drawer'), bd = $('#more-backdrop'), btn = $('#desktop-more-btn');
+    if (dr) dr.hidden = !open;
+    if (bd) bd.hidden = !open;
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    document.body.classList.toggle('drawer-open', open);
+  };
+  $('#desktop-more-btn')?.addEventListener('click', () => setDrawer($('#more-drawer')?.hidden !== false));
+  $('#mobile-more-btn')?.addEventListener('click', () => setDrawer($('#more-drawer')?.hidden !== false));
+  $('#more-close')?.addEventListener('click', () => setDrawer(false));
+  $('#more-backdrop')?.addEventListener('click', () => setDrawer(false));
+  document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{setDrawer(false);navigate(b.dataset.page);});
   document.querySelector('.app-brand')?.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();navigate(e.currentTarget.dataset.go);}});
   $('#org').onchange=e=>{org=e.target.value;cache={};render();};
-  $('#logout').onclick=async()=>{await api('auth/logout',{method:'POST',body:'{}'});me=null;cache={};auth();};
+  const doLogout=async()=>{await api('auth/logout',{method:'POST',body:'{}'});me=null;cache={};auth();};
+  $('#logout').onclick=doLogout;
+  $('#drawer-logout')?.addEventListener('click', doLogout);
   try{
     if(['dashboard','portal'].includes(page))await dashboard();
     else if(['recurring_charges','maintenance_plans','accounting_periods'].includes(page))await mountWorkflows({api,lang,page,escape,toast,money});
@@ -365,14 +497,260 @@ async function render(){
   }finally{busy=false;}
 }
 
+const normOcc = s => { const v = String(s || 'residing').split(',')[0].trim(); return ['residing','closed','finishing'].includes(v) ? v : 'residing'; };
+const cleanRef = r => String(r || '-').replace(/\(([^,)]+),[^)]*\)/g, '($1)');
+
+function occBadgeHtml(occState, compact=false){
+ const s = normOcc(occState);
+ if (s === 'closed') return `<span class="occ-badge closed">🟡 ${localText('مغلقة','Closed')}</span>`;
+ if (s === 'finishing') return `<span class="occ-badge finishing">🔵 ${compact ? localText('تشطيب','Finishing') : localText('تحت التشطيب','Finishing')}</span>`;
+ return `<span class="occ-badge residing">🟢 ${compact ? localText('مشغولة','Residing') : localText('مشغولة مقيمة','Residing')}</span>`;
+}
+
+function renderUnitCollectionCard(u, month, monthDisplay, allowAssign=false){
+ let resDisplay = u.resident_name;
+ if (!resDisplay || resDisplay.includes('شاغرة') || resDisplay === 'vacant') {
+   resDisplay = localText('مالك الوحدة (تمليك)', 'Unit Owner (Owned)');
+ }
+ const occState = normOcc(u.occupancy_state);
+ const cleanPhone = (u.resident_phone || '').replace(/[^0-9]/g, '');
+ const waPhone = cleanPhone.startsWith('0') ? '20' + cleanPhone.substring(1) : cleanPhone;
+ const unitLabel = u.unit_number || u.unit_name;
+ const waMsg = u.is_paid
+   ? localText('مرحباً ساكن شقة ' + unitLabel + '، تم استلام اشتراك صيانة شهر ' + month + ' بسند رقم ' + (u.receipt_reference || '-') + '. شكراً لتعاونكم - إدارة البرج.', 'Dues received.')
+   : localText('مرحباً ساكن شقة ' + unitLabel + '، نذكركم بسداد اشتراك صيانة شهر ' + month + ' بمبلغ ' + u.monthly_fee + ' ج.م. شاكرين حسن تعاونكم - إدارة البرج.', 'Dues reminder.');
+
+ return `
+   <div class="unit-card ${u.is_paid ? 'paid' : 'unpaid'}">
+     <div class="unit-card-header">
+       <div class="unit-card-title">
+         <span class="unit-num-badge">🏢 ${localText('شقة', 'Unit')} ${escape(unitLabel)}</span>
+         <span class="unit-floor-badge">${localText('طابق', 'Floor')} ${u.floor || 0}</span>
+       </div>
+       <div class="unit-card-pills">
+         ${occBadgeHtml(occState, !allowAssign)}
+         ${u.is_paid ? `<span class="badge ok">${localText('تم السداد', 'Paid')}</span>` : `<span class="badge warn">${localText('غير مسدد', 'Unpaid')}</span>`}
+       </div>
+     </div>
+     <div class="unit-card-body">
+       <div class="unit-owner-row">
+         <div class="unit-owner-name">
+           <span>👤 ${escape(resDisplay)}</span>
+           ${allowAssign && !u.party_id ? `<button type="button" class="ghost micro btn-assign-owner" data-unit="${escape(u.unit_id)}" data-name="${escape(unitLabel)}" data-kind="owner" data-occ="${escape(occState)}">${localText('تعيين الساكن','Assign')}</button>` : ''}
+         </div>
+         ${u.resident_phone ? `<div class="unit-owner-phone"><a href="tel:${escape(u.resident_phone)}">📞 ${escape(u.resident_phone)}</a></div>` : ''}
+       </div>
+       <div class="unit-fee-row">
+         <span class="unit-fee-label">${localText('اشتراك ' + monthDisplay + ':', 'Dues (' + monthDisplay + '):')}</span>
+         <span class="unit-fee-amount">${money(u.monthly_fee)}</span>
+       </div>
+       ${u.is_paid ? `
+         <div class="unit-paid-info">
+           <span>🧾 ${localText('سند قبض:', 'Receipt:')} <strong>${escape(cleanRef(u.receipt_reference))}</strong></span>
+           ${u.collected_at ? `<small class="muted">${escape(String(u.collected_at).slice(0, 10))}</small>` : ''}
+         </div>
+       ` : ''}
+     </div>
+     <div class="unit-card-actions">
+       ${!u.is_paid ? `
+         <button type="button" class="primary small btn-quick-collect" data-unit="${escape(u.unit_id)}" data-name="${escape(unitLabel)}" data-res="${escape(resDisplay)}" data-fee="${u.monthly_fee}" data-has-party="${u.party_id ? '1' : '0'}" data-occ="${escape(occState)}">
+           ⚡ ${localText('تحصيل فوري', 'Quick Collect')}
+         </button>
+       ` : `
+         <span class="paid-pill">✓ ${localText('مكتمل السداد', 'Paid')}</span>
+       `}
+       ${u.resident_phone ? `
+         <a href="https://api.whatsapp.com/send?phone=${encodeURIComponent(waPhone)}&text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener noreferrer" class="button small whatsapp-btn">
+           💬 ${localText('واتساب', 'WhatsApp')}
+         </a>
+       ` : ''}
+     </div>
+   </div>
+ `;
+}
+
+function bindQuickCollectButtons(month, onSuccess){
+ document.querySelectorAll('.btn-quick-collect').forEach(btn => {
+   btn.onclick = () => {
+     const uId = btn.dataset.unit;
+     const uName = btn.dataset.name;
+     const uRes = btn.dataset.res;
+     const uFee = Number(btn.dataset.fee) > 0 ? btn.dataset.fee : '500';
+     const hasParty = btn.dataset.hasParty !== '0';
+     const occState = btn.dataset.occ || 'residing';
+
+     const ownerFields = !hasParty ? `
+       <div class="scope-note full" style="margin-bottom:10px">
+         ℹ️ ${localText('لم يُعيَّن مالك أو ساكن لهذه الشقة بعد — أدخل اسمه هنا ليتم ربطه والتحصيل فوراً.', 'No owner/resident linked yet — enter name below to assign & collect.')}
+       </div>
+       ${field('name', '', { placeholder: localText('اسم المالك أو الساكن بالكامل', 'Owner / Resident Full Name') })}
+       ${field('phone', '', { optional: true, placeholder: localText('رقم الهاتف (اختياري)', 'Phone number (optional)') })}
+     ` : `<p class="muted full" style="margin-bottom:0.75rem">${localText('الساكن المسدد: ','Resident: ')}<strong>${escape(uRes)}</strong></p>`;
+
+     modal(localText('تسجيل تحصيل فوري - شقة ' + uName, 'Quick Collection - Unit ' + uName),
+       ownerFields +
+       field('amount', uFee, { placeholder: localText('المبلغ المراد تحصيله (ج.م)', 'Amount to collect') }) +
+       field('payment_channel', 'cash', {
+         choices: [
+           ['cash', localText('💵 نقدي / كاش', 'Cash')],
+           ['instapay', localText('⚡ إنستاباي InstaPay', 'InstaPay')],
+           ['wallet', localText('📱 محفظة إلكترونية (فودافون كاش / وي)', 'E-Wallet')],
+           ['bank_transfer', localText('🏦 تحويل بنكي مباشر', 'Bank Transfer')]
+         ]
+       }) +
+       field('reference', '', { optional: true, placeholder: localText('رقم المرجع / الإيصال (اختياري)', 'Reference / Receipt No (optional)') }),
+       async (b) => {
+         if (!b.amount || Number(b.amount) <= 0) {
+           throw new Error(localText('يرجى إدخال مبلغ تحصيل صحيح أكبر من صفر', 'Amount must be positive'));
+         }
+         if (!hasParty) {
+           if (!b.name || !b.name.trim()) {
+             throw new Error(localText('يرجى إدخال اسم المالك أو الساكن أولاً', 'Please enter owner/resident name'));
+           }
+           await api('units/' + uId + '/assign-resident', {
+             method: 'POST',
+             body: JSON.stringify({
+               name: b.name.trim(),
+               phone: (b.phone || '').trim(),
+               kind: 'owner',
+               occupancy_state: occState
+             })
+           });
+         }
+         const res = await api('collections/quick-collect', {
+           method: 'POST',
+           body: JSON.stringify({
+             unit_id: uId,
+             amount: b.amount,
+             payment_channel: b.payment_channel,
+             method: b.payment_channel,
+             reference: b.reference || '',
+             month: month
+           })
+         });
+         toast(localText('تم التحصيل بنجاح! سند قبض رقم: ' + res.receipt_reference, 'Collection successful! Receipt: ' + res.receipt_reference));
+         cache = {};
+         await onSuccess();
+       }
+     );
+   };
+ });
+}
+
+function bindCopyButtons(){
+ document.querySelectorAll('[data-copy]').forEach(b=>{
+   b.onclick=async()=>{
+     try{
+       await navigator.clipboard.writeText(b.dataset.copy);
+       toast(localText('تم النسخ: ','Copied: ')+b.dataset.copy);
+     }catch{
+       toast(b.dataset.copy);
+     }
+   };
+ });
+}
+
 async function dashboard(){
  const month = localStorage.tfCollectionMonth || new Date().toISOString().slice(0, 7);
- const [colData, expList, recList, ticketsList, proofsList, summary] = await Promise.all([
+ const parts = month.split('-');
+ const mNum = parseInt(parts[1], 10) || 1;
+ const monthNamesAr = ['', 'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+ const monthNamesEn = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+ const monthDisplay = (lang === 'ar' ? monthNamesAr[mNum] : monthNamesEn[mNum]) + ' ' + parts[0];
+
+ if (role() === 'resident') {
+   const [invoicesList, ticketsList, proofsList, announcementsList, propsList] = await Promise.all([
+     rows('invoices').catch(() => []),
+     rows('tickets').catch(() => []),
+     rows('payment_proofs').catch(() => []),
+     rows('announcements').catch(() => []),
+     rows('properties').catch(() => [])
+   ]);
+   const prop = propsList[0] || {};
+   const unpaidInvoices = invoicesList.filter(i => i.status === 'issued');
+   const totalDue = unpaidInvoices.reduce((a, i) => a + Number(i.amount || 0), 0);
+   const openTickets = ticketsList.filter(x => !['closed', 'resolved'].includes(x.status));
+   const orgName = me.organizations.find(o => o.id === org)?.name || localText('البرج', 'Tower');
+
+   $('#content').innerHTML = head(
+     localText('بوابة الساكن', 'Resident Portal'),
+     `<button class="primary" data-quick="submit_proof">${icon('plus',17)}${t('quick_proof')}</button>
+      <button data-quick="new_ticket">${icon('tool',17)}${localText('طلب صيانة','Request Maintenance')}</button>`
+   ) + `
+     <div class="card hero compact-hero">
+       <div class="hero-copy">
+         <div class="eyebrow">${localText('بوابة الملاك والسكان','RESIDENT & OWNER PORTAL')}</div>
+         <h2>${localText('أهلاً بك في ','Welcome to ')}${escape(orgName)}</h2>
+         <p>${localText('تابع مستحقاتك، أرسل إثبات السداد، وتواصل مع إدارة البرج بسهولة.','Track your dues, upload payment slips, and submit maintenance requests.')}</p>
+       </div>
+       <span class="hero-tag">${monthDisplay}</span>
+     </div>
+
+     ${(prop.instapay_id || prop.wallet_number) ? `
+       <div class="tower-payment-banner">
+         <div>
+           <div class="tower-payment-title">⚡ ${localText('بيانات الدفع الإلكتروني للبرج:','Tower Electronic Payment Details:')}</div>
+           <div class="tower-payment-channels">
+             ${prop.instapay_id ? `<div class="tower-channel-item"><span class="tower-channel-label">${localText('إنستاباي (InstaPay IPA):','InstaPay IPA:')}</span><div class="channel-copy-row"><span class="tower-channel-val">${escape(prop.instapay_id)}</span><button type="button" class="ghost micro" data-copy="${escape(prop.instapay_id)}">${localText('نسخ','Copy')}</button></div></div>` : ''}
+             ${prop.wallet_number ? `<div class="tower-channel-item"><span class="tower-channel-label">${localText('محفظة إلكترونية:','E-Wallet:')}</span><div class="channel-copy-row"><span class="tower-channel-val">${escape(prop.wallet_number)}</span><button type="button" class="ghost micro" data-copy="${escape(prop.wallet_number)}">${localText('نسخ','Copy')}</button></div></div>` : ''}
+           </div>
+         </div>
+         <button class="primary small" data-quick="submit_proof">${localText('إرسال إثبات تحويل','Submit Payment Proof')}</button>
+       </div>
+     ` : ''}
+
+     <div class="kpi-grid" style="margin-top:1.25rem">
+       <article class="kpi">
+         <div class="kpi-top"><h3>${localText('المستحق للدفع حالياً','Outstanding Dues')}</h3><span class="kpi-top-icon" style="background:var(--danger-bg);color:var(--danger)">💳</span></div>
+         <b style="color:${totalDue>0?'var(--danger)':'var(--success)'}">${money(totalDue)}</b>
+         <div class="kpi-foot">${unpaidInvoices.length} ${localText('مطالبة غير مسددة','unpaid invoices')}</div>
+       </article>
+       <article class="kpi">
+         <div class="kpi-top"><h3>${localText('إثباتات قيد المراجعة','Pending Slips')}</h3><span class="kpi-top-icon">📱</span></div>
+         <b>${proofsList.filter(p => p.status === 'pending').length}</b>
+         <div class="kpi-foot">${localText('إجمالي المرسل: ','Total sent: ')}${proofsList.length}</div>
+       </article>
+       <article class="kpi">
+         <div class="kpi-top"><h3>${localText('طلبات الصيانة المفتوحة','Open Tickets')}</h3><span class="kpi-top-icon">🛠️</span></div>
+         <b>${openTickets.length}</b>
+         <div class="kpi-foot">${localText('متابعة الصيانة والمرافق','Maintenance tracking')}</div>
+       </article>
+       <article class="kpi">
+         <div class="kpi-top"><h3>${localText('إعلانات البرج','Announcements')}</h3><span class="kpi-top-icon">📢</span></div>
+         <b>${announcementsList.length}</b>
+         <div class="kpi-foot">${localText('تنبيهات اتحاد الشاغلين','Building updates')}</div>
+       </article>
+     </div>
+
+     <div class="grid">
+       <article class="card">
+         <div class="card-header"><h2>${localText('أحدث الفواتير والمستحقات','Recent Invoices')}</h2><button class="text-button" data-go="invoices">${localText('عرض الكل','View all')}</button></div>
+         ${invoicesList.length ? invoicesList.slice(0, 5).map(inv => `
+           <div class="listrow">
+             <div><b>${escape(inv.number || inv.description || t('invoices'))}</b><p class="muted">${escape(inv.due_date || '')}</p></div>
+             <div style="display:flex;align-items:center;gap:8px"><strong>${money(inv.amount)}</strong><span class="badge ${inv.status==='issued'?'warn':'ok'}">${t(inv.status)}</span></div>
+           </div>
+         `).join('') : `<div class="empty"><strong>${localText('لا توجد فواتير مسجلة','No invoices yet')}</strong></div>`}
+       </article>
+       <article class="card">
+         <div class="card-header"><h2>${localText('إعلانات وتعميمات البرج','Building Announcements')}</h2><button class="text-button" data-go="announcements">${localText('عرض الكل','View all')}</button></div>
+         ${announcementsList.length ? announcementsList.slice(0, 4).map(a => `
+           <div class="listrow"><div><b>${escape(a.title)}</b><p class="muted">${escape(a.body || '')}</p></div></div>
+         `).join('') : `<div class="empty"><strong>${localText('لا توجد إعلانات جديدة','No announcements yet')}</strong></div>`}
+       </article>
+     </div>
+   `;
+   bindCopyButtons();
+   return;
+ }
+
+ const [colData, expList, recList, ticketsList, proofsList, propsList, summary] = await Promise.all([
    api('collections/monthly?month=' + month).catch(() => ({ summary: {}, units: [], property_settings: {} })),
    rows('expenses').catch(() => []),
    rows('receipts').catch(() => []),
    rows('tickets').catch(() => []),
    rows('payment_proofs').catch(() => []),
+   rows('properties').catch(() => []),
    api('dashboard').catch(() => ({ units: { total: 0, occupied: 0, vacant: 0, maintenance: 0 } }))
  ]);
 
@@ -391,96 +769,122 @@ async function dashboard(){
  const openTickets = ticketsList.filter(x => !['closed', 'resolved'].includes(x.status));
  const pendingProofs = proofsList.filter(p => p.status === 'pending');
 
- const parts = month.split('-');
- const mNum = parseInt(parts[1], 10) || 1;
- const monthNamesAr = ['', 'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
- const monthNamesEn = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
- const monthDisplay = (lang === 'ar' ? monthNamesAr[mNum] : monthNamesEn[mNum]) + ' ' + parts[0];
-
- const quickActionsHtml = role() === 'resident' ? `
-   <button class="primary" data-quick="submit_proof">${icon('plus',17)}${t('quick_proof')}</button>
-   <button data-quick="new_ticket">${icon('tool',17)}${localText('طلب صيانة','Request Maintenance')}</button>
-   <button data-quick="new_support">${icon('shield',17)}${localText('تذكرة دعم','Support Ticket')}</button>
- ` : `
-   <button class="primary" data-go="collections">${icon('wallet',17)}${localText('⚡ جدول التحصيل الشهري','Monthly Collections')}</button>
-   <button data-quick="expense">${icon('chart',17)}${localText('💸 إضافة مصروف','Add Expense')}</button>
-   <button data-go="payment_proofs">${icon('check',17)}${t('payment_proofs')} ${pendingProofs.length?`<span class="badge warn">${pendingProofs.length}</span>`:''}</button>
-   <button data-go="properties">${icon('building',17)}${localText('إدارة الأبراج','Towers')}</button>
+ const quickActionsHtml = `
+   <button class="primary" data-go="collections">${icon('wallet',17)}${localText('جدول التحصيل الشهري','Monthly Collections')}</button>
+   <button data-quick="expense">${icon('plus',17)}${localText('تسجيل مصروف','Add Expense')}</button>
  `;
 
+ const needsSetup = !propsList.length || !units.length;
+ const orgName = me.organizations.find(o=>o.id===org)?.name || localText('البرج','Tower');
+
  $('#content').innerHTML = head(localText('خزينة وصندوق العمارة', 'Building Sandok & Dashboard'), quickActionsHtml) + `
-   <div class="card hero" style="background:linear-gradient(135deg, #0f766e 0%, #115e59 100%);color:#fff">
+   <div class="card hero compact-hero">
      <div class="hero-copy">
-       <div class="eyebrow" style="color:#5eead4">${localText('منظومة إدارة الأبراج والعمارات · اتحاد الشاغلين','TOWER & OCCUPANTS MANAGEMENT')}</div>
-       <h2 style="color:#fff">${localText('صندوق وخزينة ','Treasury: ')}${escape(me.organizations.find(o=>o.id===org)?.name || 'البرج')}</h2>
-       <p style="color:#ccfbf1">${localText('متابعة رصيد الصندوق، الاشتراكات الشهرية، متأخرات السكان، والتحصيل عبر إنستاباي والمحافظ.','Track treasury balance, monthly dues, arrears, and electronic collections.')}</p>
-       <span class="hero-tag" style="background:rgba(255,255,255,0.2);color:#fff">${monthDisplay}</span>
+       <div class="eyebrow">${localText('منظومة إدارة الأبراج · اتحاد الشاغلين','TOWER & SANDOK SYSTEM')}</div>
+       <h2>${localText('صندوق وخزينة ','Treasury: ')}${escape(orgName)}</h2>
+       <p>${localText('رصيد الخزينة، التحصيل الشهري عبر إنستاباي والمحافظ، ومتابعة الصيانة.','Treasury balance, monthly collections, and building maintenance.')}</p>
      </div>
-     ${architecture()}
+     <span class="hero-tag">${monthDisplay}</span>
    </div>
+
+   ${needsSetup ? `
+     <div class="card setup-guide">
+       <div class="setup-guide-head">
+         <div>
+           <strong>🚀 ${localText('ابدأ تجهيز برجك في 3 خطوات بسيطة','Set up your tower in 3 quick steps')}</strong>
+           <p class="muted">${localText('أكمل الخطوات التالية لتظهر الشقق ويبدأ التحصيل فوراً.','Complete these steps to start collecting monthly dues.')}</p>
+         </div>
+       </div>
+       <div class="setup-steps">
+         <button type="button" class="setup-step ${propsList.length?'done':''}" data-go="properties">
+           <span class="step-num">${propsList.length?'✓':'1'}</span>
+           <span><strong>${localText('إضافة البرج وبيانات الدفع','Add Tower & Payment Info')}</strong><small>${localText('الاسم، معرف إنستاباي، والمحفظة','Name, InstaPay & Wallet')}</small></span>
+         </button>
+         <button type="button" class="setup-step ${units.length?'done':''}" data-quick="${propsList.length?'units_batch':''}" ${!propsList.length?'data-go="properties"':''}>
+           <span class="step-num">${units.length?'✓':'2'}</span>
+           <span><strong>${localText('توليد الأدوار والشقق دفعة واحدة','Generate Floors & Units')}</strong><small>${localText('أضف كل الشقق في ثوانٍ','Batch create apartments')}</small></span>
+         </button>
+         <button type="button" class="setup-step" data-go="collections">
+           <span class="step-num">3</span>
+           <span><strong>${localText('بدء التحصيل الشهري','Start Monthly Collections')}</strong><small>${localText('توليد مطالبات الشهر ومتابعة السداد','Generate dues & collect')}</small></span>
+         </button>
+       </div>
+     </div>
+   ` : ''}
+
+   ${pendingProofs.length ? `
+     <div class="notice action-notice">
+       <span>📱 ${localText('يوجد ','There are ')}<strong>${pendingProofs.length}</strong> ${localText('إثبات تحويل مالي بانتظار المراجعة والاعتماد.','payment proof(s) awaiting review.')}</span>
+       <button class="primary small" data-go="payment_proofs">${localText('مراجعة الآن','Review Now')}</button>
+     </div>
+   ` : ''}
 
    <div class="tower-payment-banner">
      <div>
-       <div class="tower-payment-title">⚡📱 ${localText('قنوات الدفع اللحظي والمحافظ الإلكترونية للبرج:','Tower Electronic & InstaPay Channels:')}</div>
+       <div class="tower-payment-title">⚡ ${localText('قنوات التحصيل الإلكتروني للبرج:','Tower Electronic Payment Channels:')}</div>
        <div class="tower-payment-channels">
          <div class="tower-channel-item">
-           <span class="tower-channel-label">${localText('معرف إنستاباي (InstaPay IPA):','InstaPay IPA:')}</span>
-           <span class="tower-channel-val" style="color:#0f766e">⚡ ${prop.instapay_id ? escape(prop.instapay_id) : `<span class="muted" style="font-weight:normal;font-size:0.85rem">${localText('غير محدد (أضفه من إعدادات البرج)','Not set')}</span>`}</span>
+           <span class="tower-channel-label">${localText('إنستاباي (InstaPay IPA):','InstaPay IPA:')}</span>
+           <div class="channel-copy-row">
+             <span class="tower-channel-val">${prop.instapay_id ? escape(prop.instapay_id) : `<span class="muted">${localText('غير محدد','Not set')}</span>`}</span>
+             ${prop.instapay_id ? `<button type="button" class="ghost micro" data-copy="${escape(prop.instapay_id)}">${localText('نسخ','Copy')}</button>` : ''}
+           </div>
          </div>
          <div class="tower-channel-item">
-           <span class="tower-channel-label">${localText('المحفظة الإلكترونية (فودافون كاش / وي):','E-Wallet Mobile:')}</span>
-           <span class="tower-channel-val" style="color:#0f766e">💳 ${prop.wallet_number ? escape(prop.wallet_number) : `<span class="muted" style="font-weight:normal;font-size:0.85rem">${localText('غير محدد (أضفه من إعدادات البرج)','Not set')}</span>`}</span>
+           <span class="tower-channel-label">${localText('المحفظة الإلكترونية:','E-Wallet Mobile:')}</span>
+           <div class="channel-copy-row">
+             <span class="tower-channel-val">${prop.wallet_number ? escape(prop.wallet_number) : `<span class="muted">${localText('غير محدد','Not set')}</span>`}</span>
+             ${prop.wallet_number ? `<button type="button" class="ghost micro" data-copy="${escape(prop.wallet_number)}">${localText('نسخ','Copy')}</button>` : ''}
+           </div>
          </div>
        </div>
      </div>
-     <button class="ghost small" data-go="properties" style="font-size:0.82rem">${localText('⚙️ تعديل بيانات الدفع والبرج','Edit Payment Info')}</button>
+     <button class="ghost small" data-go="properties">${localText('⚙️ تعديل بيانات البرج','Edit Tower Info')}</button>
    </div>
 
-   <div class="quick-hub" style="margin-top:1.25rem">
-     ${role() === 'resident' ? `
-       <button class="quick-hub-btn primary" data-quick="submit_proof">${icon('plus',18)}<span>${localText('إرسال إثبات سداد','Submit Payment Proof')}</span></button>
-       <button class="quick-hub-btn" data-quick="new_ticket">${icon('tool',18)}<span>${localText('طلب صيانة جديد','Request Maintenance')}</span></button>
-       <button class="quick-hub-btn" data-go="invoices">${icon('wallet',18)}<span>${localText('مستحقاتي','My Invoices')}</span></button>
-     ` : `
-       <button class="quick-hub-btn primary" data-go="collections">${icon('wallet',18)}<span>${localText('⚡ التحصيل الشهري','Monthly Collections')}</span></button>
-       <button class="quick-hub-btn" data-quick="expense">${icon('chart',18)}<span>${localText('💸 تسجيل مصروف','Add Expense')}</span></button>
-       <button class="quick-hub-btn" data-go="units">${icon('home',18)}<span>${localText('🚪 الشقق والوحدات','Units & Condos')}</span></button>
-       <button class="quick-hub-btn" data-go="payment_proofs">${icon('check',18)}<span>${localText('📱 إثباتات التحويل','Payment Proofs')} ${pendingProofs.length?`<span class="badge warn">${pendingProofs.length}</span>`:''}</span></button>
-       <button class="quick-hub-btn" data-quick="new_ticket">${icon('tool',18)}<span>${localText('🛠️ بلاغ صيانة','New Ticket')}</span></button>
-     `}
-   </div>
-
-   <div class="metrics" style="margin-top:1.25rem">
-     <article class="card metric">
-       <div class="metric-top"><small>${localText('رصيد الخزينة والصندوق الفعلي','Treasury & Sandok Balance')}</small><span class="metric-icon">${icon('wallet',18)}</span></div>
-       <strong style="color:var(--primary,#0f766e)" title="${money(sandokBalance)}">${money(sandokBalance)}</strong>
-       <div class="metric-foot"><span class="dot"></span>${localText('صافي الرصيد الحالي بعد خصم المصروفات','Current net balance')}</div>
+   <div class="kpi-grid" style="margin-top:1.25rem">
+     <article class="kpi">
+       <div class="kpi-top">
+         <h3>${localText('رصيد الخزينة الفعلي','Treasury Balance')}</h3>
+         <span class="kpi-top-icon">${icon('wallet',17)}</span>
+       </div>
+       <b style="color:var(--primary)" title="${money(sandokBalance)}">${money(sandokBalance)}</b>
+       <div class="kpi-foot"><span class="dot"></span> ${localText('صافي الرصيد بعد خصم المصروفات','Net balance after expenses')}</div>
      </article>
 
-     <article class="card metric">
-       <div class="metric-top"><small>${localText('إجمالي المتأخرات على الشقق','Total Resident Arrears')}</small><span class="metric-icon" style="color:#ef4444">${icon('clock',18)}</span></div>
-       <strong style="color:#ef4444" title="${money(totalArrears)}">${money(totalArrears)}</strong>
-       <div class="metric-foot"><span class="dot" style="background:#ef4444"></span>${localText('مستحقات معلقة غير مسددة','Pending uncollected dues')}</div>
+     <article class="kpi">
+       <div class="kpi-top">
+         <h3>${localText('المتأخرات على الشقق','Total Arrears')}</h3>
+         <span class="kpi-top-icon" style="background:var(--danger-bg);color:var(--danger)">${icon('clock',17)}</span>
+       </div>
+       <b style="color:var(--danger)" title="${money(totalArrears)}">${money(totalArrears)}</b>
+       <div class="kpi-foot"><span class="dot" style="background:var(--danger)"></span> ${localText('مستحقات معلقة غير مسددة','Pending uncollected dues')}</div>
      </article>
 
-     <article class="card metric">
-       <div class="metric-top"><small>${localText('تحصيل شهر ' + monthDisplay,'Collections for ' + monthDisplay)}</small><span class="metric-icon" style="color:#10b981">${icon('chart',18)}</span></div>
-       <strong style="color:#10b981" title="${money(monthCollected)}">${money(monthCollected)}</strong>
-       <div class="metric-foot"><span class="dot" style="background:#10b981"></span>${localText('نسبة التحصيل: ','Collection rate: ')}<strong>${monthRate}%</strong></div>
+     <article class="kpi">
+       <div class="kpi-top">
+         <h3>${localText('تحصيل ' + monthDisplay,'Collected (' + monthDisplay + ')')}</h3>
+         <span class="kpi-top-icon" style="background:var(--success-bg);color:var(--success)">${icon('chart',17)}</span>
+       </div>
+       <b style="color:var(--success)" title="${money(monthCollected)}">${money(monthCollected)}</b>
+       <div class="kpi-foot"><span class="dot" style="background:var(--success)"></span> ${localText('نسبة التحصيل: ','Collection rate: ')}<strong>${monthRate}%</strong></div>
      </article>
 
-     <article class="card metric">
-       <div class="metric-top"><small>${localText('الشقق والوحدات','Units & Condos')}</small><span class="metric-icon">${icon('building',18)}</span></div>
-       <strong title="${summary.units.total||units.length}">${summary.units.total||units.length}</strong>
-       <div class="metric-foot"><span class="dot"></span>${localText('كل الوحدات مسجلة كـ تمليك','All registered as owned')}</div>
+     <article class="kpi">
+       <div class="kpi-top">
+         <h3>${localText('الشقق والوحدات','Units & Condos')}</h3>
+         <span class="kpi-top-icon">${icon('building',17)}</span>
+       </div>
+       <b title="${summary.units.total||units.length}">${summary.units.total||units.length}</b>
+       <div class="kpi-foot"><span class="dot"></span> ${localText('كل الوحدات مسجلة تمليك','Registered as owned')}</div>
      </article>
    </div>
 
-   <div class="grid" style="margin-top:1.5rem">
+   <div class="grid">
      <article class="card">
        <div class="card-header">
          <h2>${localText('حالات إشغال الوحدات','Unit Occupancy States')}</h2>
-         <button class="text-button" data-go="units">${localText('إدارة الوحدات','View all units')}</button>
+         <button class="text-button" data-go="units">${localText('إدارة الوحدات','Manage units')}</button>
        </div>
        <div class="occupancy-widget">
          <div class="occupancy-summary-row">
@@ -488,27 +892,27 @@ async function dashboard(){
              <span class="occupancy-pill-icon">🟢</span>
              <div class="occupancy-pill-info">
                <span class="occupancy-pill-label">${localText('مشغولة ومقيمة','Residing')}</span>
-               <strong class="occupancy-pill-count">${units.filter(u=>u.occupancy_state==='residing'||(!u.occupancy_state&&u.is_paid)).length}</strong>
+               <strong class="occupancy-pill-count">${units.filter(u=>normOcc(u.occupancy_state)==='residing').length}</strong>
              </div>
            </div>
            <div class="occupancy-pill closed">
              <span class="occupancy-pill-icon">🟡</span>
              <div class="occupancy-pill-info">
                <span class="occupancy-pill-label">${localText('مغلقة','Closed')}</span>
-               <strong class="occupancy-pill-count">${units.filter(u=>u.occupancy_state==='closed').length}</strong>
+               <strong class="occupancy-pill-count">${units.filter(u=>normOcc(u.occupancy_state)==='closed').length}</strong>
              </div>
            </div>
            <div class="occupancy-pill finishing">
              <span class="occupancy-pill-icon">🔵</span>
              <div class="occupancy-pill-info">
                <span class="occupancy-pill-label">${localText('تحت التشطيب','Finishing')}</span>
-               <strong class="occupancy-pill-count">${units.filter(u=>u.occupancy_state==='finishing').length}</strong>
+               <strong class="occupancy-pill-count">${units.filter(u=>normOcc(u.occupancy_state)==='finishing').length}</strong>
              </div>
            </div>
          </div>
-         <div style="padding:10px 14px;background:var(--bg-muted,#f8fafc);border-radius:10px;font-size:0.82rem;color:var(--text-muted,#64748b);display:flex;align-items:center;gap:8px">
+         <div class="scope-note">
            <span>ℹ️</span>
-           <span>${localText('الهدف من المنظومة هو إدارة البرج واتحاد الشاغلين فقط. جميع الوحدات تمليك ولا توجد عقود تأجير خاصة.','Condo management scope only. All units are owned (تمليك).')}</span>
+           <span>${localText('جميع الوحدات مسجلة بنظام التمليك واتحاد الشاغلين.','Condo & HOA management scope — all units are owned.')}</span>
          </div>
        </div>
      </article>
@@ -516,137 +920,37 @@ async function dashboard(){
      <article class="card">
        <div class="card-header">
          <h2>${localText('طلبات الصيانة المفتوحة','Open Maintenance')}</h2>
-         <button class="text-button" data-go="tickets">${localText('عرض الكل','View all')}</button>
+         <div class="actions">
+           <button class="ghost micro" data-quick="new_ticket">${localText('＋ بلاغ','+ Ticket')}</button>
+           <button class="text-button" data-go="tickets">${localText('عرض الكل','View all')}</button>
+         </div>
        </div>
        ${openTickets.length ? openTickets.slice(-4).reverse().map(x => `
          <div class="listrow">
            <div class="listrow-main"><span class="list-icon">${icon('tool',17)}</span><div><b>${escape(x.title)}</b><p class="muted">${t(x.priority)}</p></div></div>
            <span class="badge ${x.priority==='urgent'?'warn':''}">${t(x.status)}</span>
          </div>
-       `).join('') : `<div class="empty"><span class="empty-icon">${icon('check',25)}</span><strong>${localText('لا توجد بلاغات صيانة مفتوحة','Everything is fine')}</strong><p>${localText('مرافق وخدمات البرج تعمل بشكل سليم.','All tower facilities are in good condition.')}</p></div>`}
+       `).join('') : `<div class="empty compact-empty"><span class="empty-icon">${icon('check',22)}</span><strong>${localText('لا توجد بلاغات صيانة مفتوحة','Everything is fine')}</strong><p>${localText('مرافق البرج تعمل بشكل سليم.','All tower facilities are running smoothly.')}</p></div>`}
      </article>
    </div>
 
-   <div class="dashboard-bottom" style="margin-top:1.5rem">
+   <div class="dashboard-full">
      <article class="card">
         <div class="card-header">
-          <h2>${localText('بطاقات تحصيل شقق البرج لشهر ' + monthDisplay, 'Tower Units Smart Collection Cards')}</h2>
-          <button class="primary small" data-go="collections">${localText('فتح شاشة التحصيل الكاملة ⚡','Open Full Collections')}</button>
+          <h2>${localText('تحصيل شقق البرج لشهر ' + monthDisplay, 'Monthly Unit Collections (' + monthDisplay + ')')}</h2>
+          <button class="primary small" data-go="collections">${localText('جدول التحصيل الكامل','Full Collections')}</button>
         </div>
         ${units.length ? `
           <div class="units-grid" style="margin-top:0.75rem">
-            ${units.slice(0, 6).map(u => {
-              let resDisplay = u.resident_name;
-              if (!resDisplay || resDisplay.includes('شاغرة') || resDisplay === 'vacant') {
-                resDisplay = localText('مالك الوحدة (تمليك)', 'Unit Owner (Owned)');
-              }
-              const occState = u.occupancy_state || 'residing';
-              const occBadge = occState === 'closed'
-                ? `<span class="badge" style="background:#fef9c3;color:#854d0e">🟡 ${localText('مغلقة','Closed')}</span>`
-                : (occState === 'finishing'
-                  ? `<span class="badge" style="background:#dbeafe;color:#1e40af">🔵 ${localText('تشطيب','Finishing')}</span>`
-                  : `<span class="badge" style="background:#dcfce7;color:#166534">🟢 ${localText('مشغولة','Residing')}</span>`);
-              const cleanPhone = (u.resident_phone || '').replace(/[^0-9]/g, '');
-              const waPhone = cleanPhone.startsWith('0') ? '20' + cleanPhone.substring(1) : cleanPhone;
-              const waMsg = u.is_paid
-                ? localText('مرحباً ساكن شقة ' + (u.unit_number || u.unit_name) + '، تم استلام اشتراك صيانة شهر ' + month + ' بسند رقم ' + (u.receipt_reference || '-') + '. شكراً لتعاونكم - إدارة البرج.', 'Dues received.')
-                : localText('مرحباً ساكن شقة ' + (u.unit_number || u.unit_name) + '، نذكركم بسداد اشتراك صيانة شهر ' + month + ' بمبلغ ' + u.monthly_fee + ' ج.م. شاكرين حسن تعاونكم - إدارة البرج.', 'Dues reminder.');
-
-              return `
-                <div class="unit-card ${u.is_paid ? 'paid' : 'unpaid'}">
-                  <div class="unit-card-header">
-                    <div class="unit-card-title">
-                      <span class="unit-num-badge">🏢 ${localText('شقة', 'Unit')} ${escape(u.unit_number || u.unit_name)}</span>
-                      <span class="unit-floor-badge">${localText('طابق', 'Floor')} ${u.floor || 0}</span>
-                    </div>
-                    <div class="unit-card-pills">
-                      ${occBadge}
-                      ${u.is_paid ? `<span class="badge ok">${localText('✅ مسدد', 'Paid')}</span>` : `<span class="badge warn">${localText('⏳ غير مسدد', 'Unpaid')}</span>`}
-                    </div>
-                  </div>
-                  <div class="unit-card-body">
-                    <div class="unit-owner-row">
-                      <div class="unit-owner-name">
-                        <span>👤 ${escape(resDisplay)}</span>
-                      </div>
-                      ${u.resident_phone ? `<div class="unit-owner-phone"><a href="tel:${escape(u.resident_phone)}">📞 ${escape(u.resident_phone)}</a></div>` : ''}
-                    </div>
-                    <div class="unit-fee-row">
-                      <span class="unit-fee-label">${localText('الاشتراك المطلوب:', 'Monthly Dues:')}</span>
-                      <span class="unit-fee-amount">${money(u.monthly_fee)}</span>
-                    </div>
-                    ${u.is_paid ? `
-                      <div class="unit-paid-info">
-                        <span>🧾 ${localText('سند قبض:', 'Receipt:')} <strong>${escape(u.receipt_reference || '-')}</strong></span>
-                      </div>
-                    ` : ''}
-                  </div>
-                  <div class="unit-card-actions">
-                    ${!u.is_paid ? `
-                      <button class="primary small btn-quick-collect" data-unit="${escape(u.unit_id)}" data-name="${escape(u.unit_number||u.unit_name)}" data-res="${escape(resDisplay)}" data-fee="${u.monthly_fee}">
-                        ⚡ ${localText('تحصيل فوري', 'Quick Collect')}
-                      </button>
-                    ` : `
-                      <span class="unit-paid-info" style="flex:1;text-align:center;justify-content:center;background:#ecfdf5;font-weight:600">✓ ${localText('تم التحصيل', 'Paid')}</span>
-                    `}
-                    ${u.resident_phone ? `
-                      <a href="https://api.whatsapp.com/send?phone=${encodeURIComponent(waPhone)}&text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener noreferrer" class="button small whatsapp-btn">
-                        💬 ${localText('واتساب', 'WhatsApp')}
-                      </a>
-                    ` : ''}
-                  </div>
-                </div>
-              `;
-            }).join('')}
+            ${units.slice(0, 6).map(u => renderUnitCollectionCard(u, month, monthDisplay, false)).join('')}
           </div>
-        ` : `<div class="empty"><p>${localText('لم يتم تسجيل شقق في هذا البرج بعد.','No units registered yet.')}</p><button class="primary" data-go="units">${localText('إضافة الشقق','Add Units')}</button></div>`}
+        ` : `<div class="empty compact-empty"><p>${localText('لم يتم تسجيل شقق في هذا البرج بعد.','No units registered yet.')}</p><div class="actions"><button class="primary" data-quick="${propsList.length?'units_batch':''}" ${!propsList.length?'data-go="properties"':''}>${localText('⚡ توليد الأدوار والشقق','Batch Generate Units')}</button><button class="ghost" data-go="units">${localText('فتح صفحة الشقق','Open Units')}</button></div></div>`}
       </article>
    </div>
  `;
 
- document.querySelectorAll('.btn-quick-collect').forEach(btn => {
-   btn.onclick = () => {
-     const uId = btn.dataset.unit;
-     const uName = btn.dataset.name;
-     const uRes = btn.dataset.res;
-     const uFee = btn.dataset.fee || '500';
-
-     modal(localText('⚡ تسجيل تحصيل فوري - شقة ' + uName, 'Quick Collection - Unit ' + uName),
-       `<p class="muted" style="margin-bottom:0.75rem">${localText('الساكن المسدد: ','Resident: ')}<strong>${escape(uRes)}</strong></p>` +
-       field('amount', uFee, { placeholder: localText('المبلغ المراد تحصيله (ج.م)', 'Amount to collect') }) +
-       field('payment_channel', 'cash', {
-         choices: [
-           ['cash', localText('💵 نقدي / كاش', 'Cash')],
-           ['instapay', localText('⚡ إنستاباي InstaPay', 'InstaPay')],
-           ['wallet', localText('📱 محفظة إلكترونية (فودافون كاش / وي)', 'E-Wallet')],
-           ['bank_transfer', localText('🏦 تحويل بنكي مباشر', 'Bank Transfer')]
-         ]
-       }) +
-       field('reference', '', { placeholder: localText('رقم المرجع / الإيصال (اختياري)', 'Reference / Receipt No') }),
-       async (b) => {
-         if (!b.amount || Number(b.amount) <= 0) return uiAlert(localText('مبلغ غير صحيح', 'Invalid Amount'), localText('يرجى إدخال مبلغ تحصيل صحيح بالجنيه المصري', 'Invalid amount'), 'danger');
-         try {
-           const res = await api('collections/quick-collect', {
-             method: 'POST',
-             body: JSON.stringify({
-               unit_id: uId,
-               amount: b.amount,
-               payment_channel: b.payment_channel,
-               method: b.payment_channel,
-               reference: b.reference,
-               month: month
-             })
-           });
-           toast(localText('تم التحصيل بنجاح! سند قبض رقم: ' + res.receipt_reference, 'Collection successful! Receipt: ' + res.receipt_reference));
-           cache = {};
-           await render();
-         } catch (err) {
-           uiAlert(localText('تنبيه', 'Notice'), err.message, 'danger');
-         }
-       }
-     );
-   };
- });
+ bindCopyButtons();
+ bindQuickCollectButtons(month, render);
 }
 
 const columns={
@@ -685,15 +989,87 @@ function canWrite(entity){
  return r==='manager';
 }
 
+function openAssignOwnerModal(uId, uName, currentOcc, onSuccess){
+ modal(localText('تعيين المالك / الساكن - شقة ' + uName, 'Assign Resident / Owner - Unit ' + uName),
+   field('name', '', { placeholder: localText('اسم المالك أو الساكن بالكامل', 'Full Name') }) +
+   field('phone', '', { optional: true, placeholder: localText('رقم الهاتف للتواصل والواتساب', 'Phone number') }) +
+   field('occupancy_state', currentOcc || 'residing', {
+     choices: [
+       ['residing', localText('مشغولة ومقيمة 🟢', 'Residing 🟢')],
+       ['closed', localText('مغلقة 🟡', 'Closed 🟡')],
+       ['finishing', localText('تحت التشطيب 🔵', 'Finishing 🔵')]
+     ]
+   }),
+   async (b) => {
+     if (!b.name || !b.name.trim()) return uiAlert(localText('بيانات ناقصة', 'Missing Data'), localText('يرجى إدخال اسم المالك أو الساكن بالكامل', 'Please enter a name'), 'danger');
+     await api('units/' + uId + '/assign-resident', {
+       method: 'POST',
+       body: JSON.stringify({
+         name: b.name.trim(),
+         phone: (b.phone || '').trim(),
+         kind: 'owner',
+         occupancy_state: b.occupancy_state || 'residing'
+       })
+     });
+     toast(localText('تم حفظ وتعيين المالك وحالة الشقة بنجاح', 'Assigned successfully'));
+     cache = {};
+     await onSuccess();
+   }
+ );
+}
+
+function rowActionsMarkup(entity, x){
+ const btns = [];
+ if (schemas[entity] && !['invoices','expenses','payment_proofs'].includes(entity) && canWrite(entity) && role() !== 'resident') {
+   btns.push(`<button type="button" data-edit="${x.id}">${t('edit')}</button>`);
+ }
+ if (entity === 'units' && ['admin','manager'].includes(role())) {
+   btns.push(`<button type="button" class="ghost" data-assign-unit="${x.id}" data-unit-name="${escape(x.unit_number || x.name)}" data-unit-occ="${escape(x.occupancy_state || 'residing')}">${localText('👤 تعيين الساكن','Assign Resident')}</button>`);
+ }
+ if (entity === 'properties' && ['admin','manager'].includes(role())) {
+   btns.push(`<button type="button" data-del-prop="${x.id}" class="danger">${localText('🗑️ حذف البرج','Delete Tower')}</button>`);
+ }
+ if (entity === 'invoices' && canWrite(entity)) {
+   if (x.status === 'draft') btns.push(`<button type="button" class="primary" data-issue="${x.id}">${t('issue')}</button>`);
+   else if (x.status === 'issued') btns.push(`<button type="button" class="primary" data-collect="${x.id}">${t('collect')}</button>`);
+ }
+ if (entity === 'expenses' && x.status === 'pending' && ['admin','manager'].includes(role())) {
+   btns.push(`<button type="button" class="primary" data-approve="${x.id}">${t('approve')}</button><button type="button" data-reject="${x.id}" class="danger">${t('reject')}</button>`);
+ }
+ if (entity === 'payment_proofs' && x.status === 'pending' && ['admin','manager'].includes(role())) {
+   btns.push(`<button type="button" class="primary" data-approve-proof="${x.id}">${t('approve')}</button><button type="button" data-reject-proof="${x.id}" class="danger">${t('reject')}</button>`);
+ }
+ if (entity === 'fines' && x.status === 'pending' && ['admin','manager'].includes(role())) {
+   btns.push(`<button type="button" data-exempt-fine="${x.id}">${t('exempt_btn')}</button>`);
+ }
+ if (entity === 'tickets' && ['admin','manager','technician'].includes(role())) {
+   if (x.status === 'open' || x.status === 'assigned') btns.push(`<button type="button" data-ticket-move="${x.id}" data-to="in_progress" class="ghost ticket-step-btn">▶️ ${localText('بدء العمل','Start')}</button>`);
+   else if (x.status === 'in_progress') btns.push(`<button type="button" data-ticket-move="${x.id}" data-to="resolved" class="ghost ticket-step-btn ok">✅ ${localText('تم الحل','Resolve')}</button>`);
+   else if (x.status === 'resolved' && ['admin','manager'].includes(role())) btns.push(`<button type="button" data-ticket-move="${x.id}" data-to="closed" class="ghost ticket-step-btn">🔒 ${localText('إغلاق','Close')}</button>`);
+ }
+ return btns.join('');
+}
+
+function formatCellValue(k, v, row={}){
+ if (['status','priority'].includes(k)) {
+   return `<span class="badge ${['pending','urgent','draft','open','high','critical'].includes(v)?'warn':''}">${escape(t(v))}</span>`;
+ }
+ if (k === 'occupancy_state') return occBadgeHtml(v, true);
+ if (k === 'unit_number' && !v && row.name) return escape(row.name);
+ if (['amount','rent','balance'].includes(k)) return `<strong>${money(v)}</strong>`;
+ return escape(display(k, v));
+}
+
 async function listing(entity){
  const data=await rows(entity);
  const cols=columns[entity]||[];
  const deps=[...new Set(cols.filter(k=>relations[k]).map(k=>relations[k]))];
  await Promise.all(deps.map(rows));
 
+ const batchBtn = (entity==='units' && canWrite('units')) ? `<button type="button" data-quick="units_batch">⚡ ${localText('توليد أدوار وشقق','Batch Units')}</button>` : '';
  $('#content').innerHTML=head(
    t(entity),
-   `<button id="export">${t('export')}</button>${(schemas[entity]||entity==='journals')&&canWrite(entity)?`<button class="primary" id="add">＋ ${t('add')}</button>`:''}`
+   `<button id="export">${t('export')}</button>${batchBtn}${(schemas[entity]||entity==='journals')&&canWrite(entity)?`<button class="primary" id="add">＋ ${t('add')}</button>`:''}`
  )+`
    <div class="table-toolbar">
      <div class="search-wrap">${icon('search',18)}<input id="search" class="search" aria-label="${t('search')}" placeholder="${t('search')}"></div>
@@ -704,40 +1080,41 @@ async function listing(entity){
 
  const draw=(list)=>{
    $('#records').innerHTML=list.length?`
-     <div class="tablewrap">
+     <div class="tablewrap desktop-table">
        <table>
          <thead><tr>${cols.map(k=>`<th>${t(k)}</th>`).join('')}<th></th></tr></thead>
          <tbody>
            ${list.map(x=>`
              <tr>
-               ${cols.map(k=>`
-                 <td>
-                   ${['status','priority'].includes(k)?`<span class="badge ${['pending','urgent','draft','open','high','critical'].includes(x[k])?'warn':''}">${escape(t(x[k]))}</span>`:['amount','rent','balance'].includes(k)?money(x[k]):escape(display(k,x[k]))}
-                 </td>
-               `).join('')}
-               <td>
-                 <div class="actions">
-                   ${(schemas[entity]&&!['invoices','expenses','payment_proofs'].includes(entity)&&canWrite(entity)&&role()!=='resident')?`<button data-edit="${x.id}">${t('edit')}</button>`:''}${entity==='properties'&&['admin','manager'].includes(role())?`<button data-del-prop="${x.id}" class="danger" style="margin-inline-start:4px">${localText('🗑️ حذف البرج','Delete Tower')}</button>`:''}
-                   ${entity==='invoices'&&canWrite(entity)?(x.status==='draft'?`<button data-issue="${x.id}">${t('issue')}</button>`:x.status==='issued'?`<button data-collect="${x.id}">${t('collect')}</button>`:''):''}
-                   ${entity==='expenses'&&x.status==='pending'&&['admin','manager'].includes(role())?`<button data-approve="${x.id}">${t('approve')}</button><button data-reject="${x.id}" class="danger">${t('reject')}</button>`:''}
-                   ${entity==='payment_proofs'&&x.status==='pending'&&['admin','manager'].includes(role())?`<button data-approve-proof="${x.id}">${t('approve')}</button><button data-reject-proof="${x.id}" class="danger">${t('reject')}</button>`:''}
-                   ${entity==='fines'&&x.status==='pending'&&['admin','manager'].includes(role())?`<button data-exempt-fine="${x.id}">${t('exempt_btn')}</button>`:''}
-                   ${entity==='tickets'&&['admin','manager','technician'].includes(role())?(
-                     x.status==='open'?`<button data-ticket-move="${x.id}" data-to="in_progress" class="small ghost" style="color:#0f766e;border-color:#a7f3d0">▶️ ${localText('بدء العمل','Start')}</button>`:
-                     x.status==='assigned'?`<button data-ticket-move="${x.id}" data-to="in_progress" class="small ghost" style="color:#0f766e;border-color:#a7f3d0">▶️ ${localText('بدء العمل','Start')}</button>`:
-                     x.status==='in_progress'?`<button data-ticket-move="${x.id}" data-to="resolved" class="small ghost" style="color:#059669;border-color:#a7f3d0">✅ ${localText('تم الحل','Resolve')}</button>`:
-                     x.status==='resolved'&&['admin','manager'].includes(role())?`<button data-ticket-move="${x.id}" data-to="closed" class="small ghost" style="color:#64748b;border-color:#cbd5e1">🔒 ${localText('إغلاق','Close')}</button>`:''
-                   ):''}
-                 </div>
-               </td>
+               ${cols.map(k=>`<td>${formatCellValue(k,x[k],x)}</td>`).join('')}
+               <td><div class="actions">${rowActionsMarkup(entity, x)}</div></td>
              </tr>
            `).join('')}
          </tbody>
        </table>
      </div>
+     <div class="mobile-records-list">
+       ${list.map(x=>{
+         const acts = rowActionsMarkup(entity, x);
+         return `
+           <article class="card mobile-record-card">
+             <div class="mobile-record-fields">
+               ${cols.map((k, idx)=>`
+                 <div class="mobile-record-row ${idx===0?'is-primary':''}">
+                   <span class="mobile-record-label">${t(k)}</span>
+                   <span class="mobile-record-val">${formatCellValue(k,x[k],x)}</span>
+                 </div>
+               `).join('')}
+             </div>
+             ${acts ? `<div class="mobile-record-actions">${acts}</div>` : ''}
+           </article>
+         `;
+       }).join('')}
+     </div>
    `:`<div class="card">${emptyState(entity,!!schemas[entity]&&canWrite(entity))}</div>`;
 
    document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editor(entity,data.find(x=>x.id===b.dataset.edit)));
+   document.querySelectorAll('[data-assign-unit]').forEach(b=>b.onclick=()=>openAssignOwnerModal(b.dataset.assignUnit,b.dataset.unitName,b.dataset.unitOcc,render));
    document.querySelectorAll('[data-ticket-move]').forEach(b=>b.onclick=()=>perform(()=>api(`tickets/${b.dataset.ticketMove}`,{method:'PATCH',body:JSON.stringify({status:b.dataset.to})})));
    document.querySelectorAll('[data-del-prop]').forEach(b=>b.onclick=async()=>{
       const ok = await uiConfirm(
@@ -948,8 +1325,9 @@ function modal(title,fields,submit){
 }
 
 function field(key,value='',options={}){
- const label=t(key),choices=options.choices;
- return `<label class="${['description','body','title','terms','notes'].includes(key)?'full':''}">${label}${choices?`<select name="${key}" ${options.optional?'':'required'}>${options.optional?'<option value="">—</option>':''}${choices.map(x=>`<option value="${escape(x.value??x)}" ${String(x.value??x)===String(value)?'selected':''}>${escape(x.label??t(x))}</option>`).join('')}</select>`:`<input name="${key}" value="${escape(value)}" type="${key.endsWith('_date')||key==='next_service'?'date':['amount','rent','area','share','floor','floors_count','units_per_floor','balance'].includes(key)?'number':key==='email'?'email':'text'}" ${['amount','rent','area','share','balance'].includes(key)?'min="0.01" step="0.01"':''} ${options.optional?'':'required'} maxlength="4000">`}</label>`;
+ const label=t(key),choices=options.choices,ph=options.placeholder?` placeholder="${escape(options.placeholder)}"`:'';
+ const type=key.endsWith('_date')||key==='next_service'?'date':['amount','rent','area','share','floor','floors_count','units_per_floor','balance'].includes(key)?'number':key==='email'?'email':'text';
+ return `<label class="${['description','body','title','terms','notes'].includes(key)?'full':''}">${label}${choices?`<select name="${key}" ${options.optional?'':'required'}>${options.optional?'<option value="">—</option>':''}${choices.map(x=>{const val=Array.isArray(x)?x[0]:(x.value??x);const lbl=Array.isArray(x)?x[1]:(x.label??t(x));return `<option value="${escape(val)}" ${String(val)===String(value)?'selected':''}>${escape(lbl)}</option>`;}).join('')}</select>`:`<input name="${key}" value="${escape(value)}" type="${type}"${ph} ${['amount','rent','area','share','balance'].includes(key)?'min="0.01" step="0.01"':''} ${options.optional?'':'required'} maxlength="4000">`}</label>`;
 }
 
 async function editor(entity,record={}){
@@ -957,6 +1335,16 @@ async function editor(entity,record={}){
    let keys=schemas[entity]||[];
    if(role()==='resident'&&entity==='tickets')keys=['title','description','unit_id','priority'];
    await Promise.all([...new Set(keys.filter(k=>relations[k]).map(k=>relations[k]))].map(rows));
+
+   if (!record.id && keys.includes('property_id') && (!cache.properties || !cache.properties.length)) {
+     await uiAlert(
+       localText('أضف البرج أولاً', 'Create a Tower First'),
+       localText('لا يوجد برج أو عقار مسجل بعد. أضف برجاً أولاً ثم أضف الشقق والسجلات.', 'No tower exists yet. Add a tower first before creating records.'),
+       'info'
+     );
+     navigate('properties');
+     return;
+   }
 
    const getChoices = (k) => {
      if (relations[k]) return cache[relations[k]].map(x => ({ value: x.id, label: x.name }));
@@ -973,19 +1361,38 @@ async function editor(entity,record={}){
      return enums[entity]?.[k];
    };
 
-   const fieldsMarkup = keys.map(k => field(k, record[k], {
-     optional: optional.has(k) || (entity === 'invoices' && k === 'unit_id'),
-     choices: getChoices(k)
-   })).join('') + (entity === 'tickets' && record.id ? `
-     <div style="font-size:0.8rem;color:var(--text-muted,#64748b);padding:8px 12px;background:var(--bg-muted,#f8fafc);border-radius:8px;margin-top:6px">
+   const getPlaceholder = (k) => {
+     if (entity === 'units' && k === 'unit_number') return localText('مثال: 101', 'e.g. 101');
+     if (entity === 'units' && k === 'name') return localText('اختياري — يُملأ تلقائياً برقم الشقة', 'Optional — auto-filled from apartment #');
+     if (entity === 'properties' && k === 'name') return localText('مثال: برج النيل السكني', 'e.g. Nile Residence Tower');
+     if (entity === 'properties' && k === 'instapay_id') return 'tower@instapay';
+     if (entity === 'properties' && k === 'wallet_number') return '01000000000';
+     return '';
+   };
+
+   const fieldsMarkup = keys.map(k => {
+     const defaultVal = record[k] ?? (!record.id && k === 'property_id' ? (cache.properties?.[0]?.id || '') : '');
+     const isOpt = optional.has(k) || (entity === 'invoices' && k === 'unit_id') || (entity === 'units' && k === 'name');
+     return field(k, defaultVal, {
+       optional: isOpt,
+       choices: getChoices(k),
+       placeholder: getPlaceholder(k)
+     });
+   }).join('') + (entity === 'tickets' && record.id ? `
+     <div class="scope-note full" style="margin-top:6px">
        ℹ️ ${localText('تسلسل حالات التذكرة: مفتوح ⬅️ جارٍ العمل ⬅️ تم الحل ⬅️ إغلاق نهائي', 'Workflow: Open -> In Progress -> Resolved -> Closed')}
      </div>
    ` : '');
 
-   modal(t(entity), fieldsMarkup, b => api(entity + (record.id ? '/' + record.id : ''), {
-     method: record.id ? 'PATCH' : 'POST',
-     body: JSON.stringify(b)
-   }));
+   modal(t(entity), fieldsMarkup, b => {
+     if (entity === 'units' && !b.name?.trim() && b.unit_number?.trim()) {
+       b.name = localText('شقة ', 'Unit ') + b.unit_number.trim();
+     }
+     return api(entity + (record.id ? '/' + record.id : ''), {
+       method: record.id ? 'PATCH' : 'POST',
+       body: JSON.stringify(b)
+     });
+   });
  }catch(e){toast(e.message);}
 }
 
@@ -1010,9 +1417,14 @@ async function handleQuickAction(action){
    editor('support_tickets');
  }else if(action==='units_batch'){
    const props=await rows('properties');
+   if (!props.length) {
+     await uiAlert(localText('أضف البرج أولاً', 'Add a Tower First'), localText('يجب إضافة برج سكني واحد على الأقل قبل توليد الشقق.', 'Please add at least one tower before generating units.'), 'info');
+     navigate('properties');
+     return;
+   }
    const opts=props.map(p=>({value:p.id,label:p.name}));
-   const typeOpts=[{value:'rental',label:localText('وحدات إيجار','Rental units')},{value:'owned',label:localText('وحدات تمليك','Owned units')}];
-   modal(localText('توليد أدوار وشقق','Batch Generate Units'),field('property_id','',{choices:opts})+field('floors_count','5')+field('units_per_floor','4')+field('ownership_type','rental',{choices:typeOpts})+field('prefix',''),b=>api(`properties/${b.property_id}/units_batch`,{method:'POST',body:JSON.stringify({floors:b.floors_count,units_per_floor:b.units_per_floor,prefix:b.prefix,ownership_type:b.ownership_type})}));
+   const typeOpts=[{value:'owned',label:localText('وحدات تمليك','Owned units')},{value:'rental',label:localText('وحدات إيجار','Rental units')}];
+   modal(localText('⚡ توليد أدوار وشقق دفعة واحدة','Batch Generate Units'),field('property_id',props[0].id,{choices:opts})+field('floors_count','5')+field('units_per_floor','4')+field('ownership_type','owned',{choices:typeOpts})+field('prefix','',{optional:true,placeholder:localText('اختياري، مثال: A أو شقة','Optional, e.g. A')}),b=>api(`properties/${b.property_id}/units_batch`,{method:'POST',body:JSON.stringify({floors:b.floors_count,units_per_floor:b.units_per_floor,prefix:b.prefix,ownership_type:b.ownership_type})}));
  }
 }
 
@@ -1032,7 +1444,7 @@ async function members(){
  if($('#addmember'))$('#addmember').onclick=async()=>{
    try{
      await rows('parties');
-     modal(t('members'),`<p class="muted full">${lang==='ar'?'يجب أن ينشئ المستخدم حسابه أولًا. اربط الساكن بسجل المستأجر لإتاحة وحدته وفواتيره.':'The user must register first. Link residents to their tenant record for unit and invoice access.'}</p>`+field('email')+field('role','viewer',{choices:['viewer','resident','technician','accountant','manager','admin']})+field('party_id','',{optional:true,choices:cache.parties.map(x=>({value:x.id,label:x.name}))}),b=>api('members',{method:'POST',body:JSON.stringify(b)}));
+     modal(t('members'),`<p class="muted full">${lang==='ar'?'يجب أن ينشئ المستخدم حسابه أولًا. اربط الساكن بسجل المالك/المستأجر لإتاحة وحدته وفواتيره.':'The user must register first. Link residents to their record for unit and invoice access.'}</p>`+field('email')+field('role','viewer',{choices:['viewer','resident','technician','accountant','manager','admin']})+field('party_id','',{optional:true,choices:cache.parties.map(x=>({value:x.id,label:x.name}))}),b=>api('members',{method:'POST',body:JSON.stringify(b)}));
    }catch(e){toast(e.message);}
  };
 }
@@ -1060,6 +1472,7 @@ async function collectionsView(){
   const month = localStorage.tfCollectionMonth || new Date().toISOString().slice(0, 7);
   let viewMode = localStorage.tfCollectionView || 'cards';
   let filterState = localStorage.tfCollectionFilter || 'all';
+  let queryText = '';
   const data = await api('collections/monthly?month=' + month);
   const s = data.summary || {};
   const allUnits = data.units || [];
@@ -1080,83 +1493,16 @@ async function collectionsView(){
 
   const paidCount = allUnits.filter(u => u.is_paid).length;
   const unpaidCount = allUnits.filter(u => !u.is_paid).length;
-  const filteredUnits = allUnits.filter(u => {
-    if (filterState === 'paid') return u.is_paid;
-    if (filterState === 'unpaid') return !u.is_paid;
-    if (filterState === 'closed') return u.occupancy_state === 'closed';
-    if (filterState === 'finishing') return u.occupancy_state === 'finishing';
+  const getFiltered = () => allUnits.filter(u => {
+    if (filterState === 'paid' && !u.is_paid) return false;
+    if (filterState === 'unpaid' && u.is_paid) return false;
+    if (queryText) {
+      const q = queryText.toLowerCase();
+      const hay = [u.unit_number, u.unit_name, u.resident_name, u.resident_phone, u.receipt_reference].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
     return true;
   });
-
-  const renderUnitCard = (u) => {
-    let resDisplay = u.resident_name;
-    if (!resDisplay || resDisplay.includes('شاغرة') || resDisplay === 'vacant') {
-      resDisplay = localText('مالك الوحدة (تمليك)', 'Unit Owner (Owned)');
-    }
-    const occState = u.occupancy_state || 'residing';
-    const occBadge = occState === 'closed'
-      ? `<span class="badge" style="background:#fef9c3;color:#854d0e">🟡 ${localText('مغلقة','Closed')}</span>`
-      : (occState === 'finishing'
-        ? `<span class="badge" style="background:#dbeafe;color:#1e40af">🔵 ${localText('تحت التشطيب','Finishing')}</span>`
-        : `<span class="badge" style="background:#dcfce7;color:#166534">🟢 ${localText('مشغولة مقيمة','Residing')}</span>`);
-    const cleanPhone = (u.resident_phone || '').replace(/[^0-9]/g, '');
-    const waPhone = cleanPhone.startsWith('0') ? '20' + cleanPhone.substring(1) : cleanPhone;
-    const waMsg = u.is_paid
-      ? localText('مرحباً ساكن شقة ' + (u.unit_number || u.unit_name) + '، تم استلام اشتراك صيانة شهر ' + month + ' بسند رقم ' + (u.receipt_reference || '-') + '. شكراً لتعاونكم - إدارة البرج.', 'Dues received.')
-      : localText('مرحباً ساكن شقة ' + (u.unit_number || u.unit_name) + '، نذكركم بسداد اشتراك صيانة شهر ' + month + ' بمبلغ ' + u.monthly_fee + ' ج.م. شاكرين حسن تعاونكم - إدارة البرج.', 'Dues reminder.');
-
-    return `
-      <div class="unit-card ${u.is_paid ? 'paid' : 'unpaid'}">
-        <div class="unit-card-header">
-          <div class="unit-card-title">
-            <span class="unit-num-badge">🏢 ${localText('شقة', 'Unit')} ${escape(u.unit_number || u.unit_name)}</span>
-            <span class="unit-floor-badge">${localText('طابق', 'Floor')} ${u.floor || 0}</span>
-          </div>
-          <div class="unit-card-pills">
-            ${occBadge}
-            ${u.is_paid ? `<span class="badge ok">${localText('✅ تم السداد', 'Paid')}</span>` : `<span class="badge warn">${localText('⏳ غير مسدد', 'Unpaid')}</span>`}
-          </div>
-        </div>
-
-        <div class="unit-card-body">
-          <div class="unit-owner-row">
-            <div class="unit-owner-name">
-              <span>👤 ${escape(resDisplay)}</span>
-              ${!u.party_id ? `<button class="ghost micro btn-assign-owner" data-unit="${escape(u.unit_id)}" data-name="${escape(u.unit_number||u.unit_name)}" data-kind="owner" data-occ="${escape(occState)}" style="padding:2px 6px;font-size:0.75rem">${localText('✏️ تعيين','Set')}</button>` : ''}
-            </div>
-            ${u.resident_phone ? `<div class="unit-owner-phone"><a href="tel:${escape(u.resident_phone)}">📞 ${escape(u.resident_phone)}</a></div>` : ''}
-          </div>
-
-          <div class="unit-fee-row">
-            <span class="unit-fee-label">${localText('الاشتراك المطلوب لشهر ' + monthDisplay + ':', 'Dues for ' + monthDisplay + ':')}</span>
-            <span class="unit-fee-amount">${money(u.monthly_fee)}</span>
-          </div>
-
-          ${u.is_paid ? `
-            <div class="unit-paid-info">
-              <span>🧾 ${localText('سند قبض:', 'Receipt:')} <strong>${escape(u.receipt_reference || '-')}</strong></span>
-              ${u.collected_at ? `<small class="muted">${escape(u.collected_at)}</small>` : ''}
-            </div>
-          ` : ''}
-        </div>
-
-        <div class="unit-card-actions">
-          ${!u.is_paid ? `
-            <button class="primary btn-quick-collect" data-unit="${escape(u.unit_id)}" data-name="${escape(u.unit_number||u.unit_name)}" data-res="${escape(resDisplay)}" data-fee="${u.monthly_fee}">
-              ⚡ ${localText('تحصيل فوري', 'Quick Collect')}
-            </button>
-          ` : `
-            <span class="unit-paid-info" style="flex:1;text-align:center;justify-content:center;background:#ecfdf5;font-weight:600">✓ ${localText('مكتمل السداد', 'Paid')}</span>
-          `}
-          ${u.resident_phone ? `
-            <a href="https://api.whatsapp.com/send?phone=${encodeURIComponent(waPhone)}&text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener noreferrer" class="button whatsapp-btn">
-              💬 ${localText('واتساب', 'WhatsApp')}
-            </a>
-          ` : ''}
-        </div>
-      </div>
-    `;
-  };
 
   const renderTable = (list) => `
     <div class="tablewrap">
@@ -1178,32 +1524,29 @@ async function collectionsView(){
               resDisplay = localText('مالك الوحدة (تمليك)', 'Unit Owner (Owned)');
             }
             const occState = u.occupancy_state || 'residing';
-            const occBadge = occState === 'closed'
-              ? `<span class="badge" style="background:#fef9c3;color:#854d0e">🟡 ${localText('مغلقة','Closed')}</span>`
-              : (occState === 'finishing'
-                ? `<span class="badge" style="background:#dbeafe;color:#1e40af">🔵 ${localText('تحت التشطيب','Finishing')}</span>`
-                : `<span class="badge" style="background:#dcfce7;color:#166534">🟢 ${localText('مشغولة مقيمة','Residing')}</span>`);
-            const kindBadge = `<span class="badge" style="background:#e0f2fe;color:#0369a1">${localText('تمليك','Owned')}</span>`;
             const cleanPhone = (u.resident_phone || '').replace(/[^0-9]/g, '');
             const waPhone = cleanPhone.startsWith('0') ? '20' + cleanPhone.substring(1) : cleanPhone;
+            const unitLabel = u.unit_number || u.unit_name;
             const waMsg = u.is_paid
-              ? localText('مرحباً ساكن شقة ' + (u.unit_number || u.unit_name) + '، تم استلام اشتراك صيانة شهر ' + month + ' بسند رقم ' + (u.receipt_reference || '-') + '. شكراً لتعاونكم - إدارة البرج.', 'Dues received.')
-              : localText('مرحباً ساكن شقة ' + (u.unit_number || u.unit_name) + '، نذكركم بسداد اشتراك صيانة شهر ' + month + ' بمبلغ ' + u.monthly_fee + ' ج.م. شاكرين حسن تعاونكم - إدارة البرج.', 'Dues reminder.');
+              ? localText('مرحباً ساكن شقة ' + unitLabel + '، تم استلام اشتراك صيانة شهر ' + month + ' بسند رقم ' + (u.receipt_reference || '-') + '. شكراً لتعاونكم - إدارة البرج.', 'Dues received.')
+              : localText('مرحباً ساكن شقة ' + unitLabel + '، نذكركم بسداد اشتراك صيانة شهر ' + month + ' بمبلغ ' + u.monthly_fee + ' ج.م. شاكرين حسن تعاونكم - إدارة البرج.', 'Dues reminder.');
 
             return `
             <tr>
-              <td><strong>${localText('شقة','Unit')} ${escape(u.unit_number||u.unit_name)}</strong><br><small class="muted">${localText('طابق','Floor')} ${u.floor||0} · ${localText('تمليك','Owned')}</small></td>
+              <td><strong>${localText('شقة','Unit')} ${escape(unitLabel)}</strong><br><small class="muted">${localText('طابق','Floor')} ${u.floor||0} · ${localText('تمليك','Owned')}</small></td>
               <td>
                 <strong>${escape(resDisplay)}</strong><br>
-                <small class="muted">${kindBadge} · ${occBadge}${u.resident_phone?' · 📞 '+escape(u.resident_phone):''}</small>
-                ${!u.party_id ? `<br><button class="ghost small btn-assign-owner" data-unit="${escape(u.unit_id)}" data-name="${escape(u.unit_number||u.unit_name)}" data-kind="owner" data-occ="${escape(occState)}" style="margin-top:4px;padding:2px 6px;font-size:0.75rem">${localText('👤 تحديد المالك/الساكن والحالة','👤 Set Resident & State')}</button>` : ''}
+                <small class="muted">${occBadgeHtml(occState, true)}${u.resident_phone?' · 📞 '+escape(u.resident_phone):''}</small>
+                ${!u.party_id ? `<br><button type="button" class="ghost micro btn-assign-owner" data-unit="${escape(u.unit_id)}" data-name="${escape(unitLabel)}" data-kind="owner" data-occ="${escape(occState)}" style="margin-top:4px">${localText('👤 تعيين المالك','👤 Assign Owner')}</button>` : ''}
               </td>
               <td><strong>${money(u.monthly_fee)}</strong></td>
-              <td>${u.is_paid?'<span class="badge ok">'+localText('✅ تم السداد','Paid')+'</span>':'<span class="badge warn">'+localText('⏳ غير مسدد','Unpaid')+'</span>'}</td>
-              <td>${u.is_paid?`<small>🧾 ${escape(u.receipt_reference||'-')}<br>${escape(u.collected_at||'')}</small>`:'-'}</td>
+              <td>${u.is_paid?'<span class="badge ok">'+localText('تم السداد','Paid')+'</span>':'<span class="badge warn">'+localText('غير مسدد','Unpaid')+'</span>'}</td>
+              <td>${u.is_paid?`<small>🧾 ${escape(cleanRef(u.receipt_reference))}<br>${escape(String(u.collected_at||'').slice(0,10))}</small>`:'-'}</td>
               <td>
-                ${u.is_paid?'<span class="muted">'+localText('مكتمل','Done')+'</span>':`<button class="primary small btn-quick-collect" data-unit="${escape(u.unit_id)}" data-name="${escape(u.unit_number||u.unit_name)}" data-res="${escape(resDisplay)}" data-fee="${u.monthly_fee}">${localText('⚡ تحصيل فوري','Quick Collect')}</button>`}
-                ${u.resident_phone ? `<a href="https://api.whatsapp.com/send?phone=${encodeURIComponent(waPhone)}&text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener noreferrer" class="button small ghost" style="margin-inline-start:4px;color:#059669;border-color:#a7f3d0" title="${localText('مراسلة على واتساب','WhatsApp message')}">💬 واتساب</a>` : ''}
+                <div class="actions">
+                  ${u.is_paid?'<span class="muted">'+localText('مكتمل','Done')+'</span>':`<button type="button" class="primary small btn-quick-collect" data-unit="${escape(u.unit_id)}" data-name="${escape(unitLabel)}" data-res="${escape(resDisplay)}" data-fee="${u.monthly_fee}" data-has-party="${u.party_id ? '1' : '0'}" data-occ="${escape(occState)}">⚡ ${localText('تحصيل فوري','Quick Collect')}</button>`}
+                  ${u.resident_phone ? `<a href="https://api.whatsapp.com/send?phone=${encodeURIComponent(waPhone)}&text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener noreferrer" class="button small whatsapp-btn" title="${localText('مراسلة على واتساب','WhatsApp message')}">💬 ${localText('واتساب','WhatsApp')}</a>` : ''}
+                </div>
               </td>
             </tr>
             `;
@@ -1213,52 +1556,43 @@ async function collectionsView(){
     </div>
   `;
 
-  $('#content').innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:1.25rem">
-      <div>
-        <h1 style="margin:0 0 4px 0;font-size:1.6rem;font-weight:800;color:var(--text)">${t('collections')}</h1>
-        <p class="muted" style="margin:0;font-size:0.9rem">${localText('جدول التحصيل الشهري واشتراكات الصيانة وقنوات الدفع للبرج','Monthly collection dues, maintenance fees, and payment channels.')}</p>
-      </div>
-      <div>
-        <button class="primary" id="btn-batch-generate">${localText('⚡ توليد مطالبات الشهر','⚡ Generate Monthly Dues')}</button>
-      </div>
-    </div>
-
+  $('#content').innerHTML = head(
+    t('collections'),
+    `<button class="primary" id="btn-batch-generate">${localText('⚡ توليد مطالبات الشهر','⚡ Generate Monthly Dues')}</button>`
+  ) + `
     ${data.property_settings && (data.property_settings.instapay_id || data.property_settings.wallet_number) ? `
       <div class="tower-payment-banner" style="margin-top:0;margin-bottom:1.25rem">
         <div>
-          <div class="tower-payment-title">⚡📱 ${localText('قنوات التحصيل الإلكتروني للبرج:','Tower Electronic & InstaPay Channels:')}</div>
+          <div class="tower-payment-title">⚡ ${localText('قنوات التحصيل الإلكتروني للبرج:','Tower Electronic & InstaPay Channels:')}</div>
           <div class="tower-payment-channels">
             ${data.property_settings.instapay_id ? `
               <div class="tower-channel-item">
-                <span class="tower-channel-label">${localText('معرف إنستاباي (InstaPay IPA):','InstaPay IPA:')}</span>
-                <span class="tower-channel-val" style="color:#0f766e">⚡ ${escape(data.property_settings.instapay_id)}</span>
+                <span class="tower-channel-label">${localText('إنستاباي (InstaPay IPA):','InstaPay IPA:')}</span>
+                <div class="channel-copy-row"><span class="tower-channel-val">${escape(data.property_settings.instapay_id)}</span><button type="button" class="ghost micro" data-copy="${escape(data.property_settings.instapay_id)}">${localText('نسخ','Copy')}</button></div>
               </div>
             ` : ''}
             ${data.property_settings.wallet_number ? `
               <div class="tower-channel-item">
-                <span class="tower-channel-label">${localText('محفظة إلكترونية (فودافون كاش / وي):','E-Wallet Mobile:')}</span>
-                <span class="tower-channel-val" style="color:#0f766e">💳 ${escape(data.property_settings.wallet_number)}</span>
+                <span class="tower-channel-label">${localText('محفظة إلكترونية:','E-Wallet Mobile:')}</span>
+                <div class="channel-copy-row"><span class="tower-channel-val">${escape(data.property_settings.wallet_number)}</span><button type="button" class="ghost micro" data-copy="${escape(data.property_settings.wallet_number)}">${localText('نسخ','Copy')}</button></div>
               </div>
             ` : ''}
           </div>
         </div>
-        <button class="ghost small" data-go="properties" style="font-size:0.82rem">${localText('⚙️ تعديل بيانات الدفع','Edit Info')}</button>
+        <button class="ghost small" data-go="properties">${localText('⚙️ تعديل بيانات الدفع','Edit Info')}</button>
       </div>
     ` : ''}
 
     <div class="month-toolbar">
       <div class="month-pill-nav">
-        <button class="month-btn" id="btn-prev-month">‹ ${localText('السابق','Prev')}</button>
+        <button type="button" class="month-btn" id="btn-prev-month">${lang==='ar'?'› ':'‹ '}${localText('السابق','Prev')}</button>
         <span class="current-month">📅 ${monthDisplay}</span>
-        <button class="month-btn" id="btn-next-month">${localText('التالي','Next')} ›</button>
+        <button type="button" class="month-btn" id="btn-next-month">${localText('التالي','Next')}${lang==='ar'?' ‹':' ›'}</button>
       </div>
 
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <div class="view-switch" style="display:inline-flex;background:var(--bg-muted,#f1f5f9);padding:3px;border-radius:10px;border:1px solid var(--line,#e2e8f0)">
-          <button class="view-btn ${viewMode==='cards'?'active':''}" id="btn-view-cards" style="padding:5px 12px;border:0;border-radius:7px;font-size:0.82rem;font-weight:700;cursor:pointer;background:${viewMode==='cards'?'var(--surface,#fff)':'transparent'};color:${viewMode==='cards'?'var(--primary,#0f766e)':'var(--text-muted,#64748b)'}">🎴 ${localText('كروت','Cards')}</button>
-          <button class="view-btn ${viewMode==='table'?'active':''}" id="btn-view-table" style="padding:5px 12px;border:0;border-radius:7px;font-size:0.82rem;font-weight:700;cursor:pointer;background:${viewMode==='table'?'var(--surface,#fff)':'transparent'};color:${viewMode==='table'?'var(--primary,#0f766e)':'var(--text-muted,#64748b)'}">📋 ${localText('جدول','Table')}</button>
-        </div>
+      <div class="view-switch">
+        <button type="button" class="view-btn ${viewMode==='cards'?'active':''}" id="btn-view-cards">🎴 ${localText('كروت','Cards')}</button>
+        <button type="button" class="view-btn ${viewMode==='table'?'active':''}" id="btn-view-table">📋 ${localText('جدول','Table')}</button>
       </div>
     </div>
 
@@ -1275,57 +1609,66 @@ async function collectionsView(){
       <article class="kpi">
         <div class="kpi-top">
           <h3>${localText('المحصل فعلياً','Collected')}</h3>
-          <span class="kpi-top-icon" style="background:#ecfdf5;color:#059669">✅</span>
+          <span class="kpi-top-icon" style="background:var(--success-bg);color:var(--success)">✅</span>
         </div>
-        <b style="color:#059669">${money(s.total_collected||0)}</b>
-        <div class="kpi-foot"><span class="dot" style="background:#059669"></span> ${localText('نسبة التحصيل: ','Collection rate: ')}<strong>${s.collection_rate||0}%</strong></div>
+        <b style="color:var(--success)">${money(s.total_collected||0)}</b>
+        <div class="kpi-foot"><span class="dot" style="background:var(--success)"></span> ${localText('نسبة التحصيل: ','Collection rate: ')}<strong>${s.collection_rate||0}%</strong></div>
       </article>
 
       <article class="kpi">
         <div class="kpi-top">
           <h3>${localText('المتبقي للتحصيل','Remaining')}</h3>
-          <span class="kpi-top-icon" style="background:#fef2f2;color:#dc2626">⏳</span>
+          <span class="kpi-top-icon" style="background:var(--danger-bg);color:var(--danger)">⏳</span>
         </div>
-        <b style="color:#dc2626">${money(s.total_remaining||0)}</b>
-        <div class="kpi-foot"><span class="dot" style="background:#dc2626"></span> ${localText('مستحقات معلقة غير مسددة','Pending uncollected dues')}</div>
+        <b style="color:var(--danger)">${money(s.total_remaining||0)}</b>
+        <div class="kpi-foot"><span class="dot" style="background:var(--danger)"></span> ${localText('مستحقات معلقة غير مسددة','Pending uncollected dues')}</div>
       </article>
 
       <article class="kpi">
         <div class="kpi-top">
           <h3>${localText('الوحدات المأهولة','Occupancy')}</h3>
-          <span class="kpi-top-icon" style="background:#eff6ff;color:#2563eb">🚪</span>
+          <span class="kpi-top-icon">🚪</span>
         </div>
         <b>${s.occupied_units||0} <span style="font-size:0.7em;font-weight:600;color:var(--text-muted)">/ ${s.total_units||0}</span></b>
         <div class="kpi-foot"><span>🟢</span> ${localText('وحدات مشغولة ومسجلة','Registered units')}</div>
       </article>
     </div>
 
-    <!-- Filter Pills Row -->
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:1.25rem;flex-wrap:wrap">
-      <span class="muted" style="font-size:0.85rem;font-weight:700">${localText('تصفية الشقق:','Filter Units:')}</span>
-      <button class="ghost small filter-btn ${filterState==='all'?'primary':''}" id="filter-all" style="border-radius:20px;font-size:0.82rem">${localText('الكل (' + allUnits.length + ')', 'All (' + allUnits.length + ')')}</button>
-      <button class="ghost small filter-btn ${filterState==='unpaid'?'primary':''}" id="filter-unpaid" style="border-radius:20px;font-size:0.82rem;color:#dc2626;border-color:#fca5a5">${localText('غير مسدد (' + unpaidCount + ')', 'Unpaid (' + unpaidCount + ')')}</button>
-      <button class="ghost small filter-btn ${filterState==='paid'?'primary':''}" id="filter-paid" style="border-radius:20px;font-size:0.82rem;color:#059669;border-color:#a7f3d0">${localText('مسدد (' + paidCount + ')', 'Paid (' + paidCount + ')')}</button>
+    <div class="collections-filter-bar">
+      <div class="search-wrap">${icon('search',17)}<input id="col-search" class="search" placeholder="${localText('ابحث برقم الشقة أو اسم الساكن…','Search unit or resident…')}"></div>
+      <div class="filter-pills">
+        <button type="button" class="filter-pill ${filterState==='all'?'is-active':''}" id="filter-all">${localText('الكل','All')} (${allUnits.length})</button>
+        <button type="button" class="filter-pill warn ${filterState==='unpaid'?'is-active':''}" id="filter-unpaid">${localText('غير مسدد','Unpaid')} (${unpaidCount})</button>
+        <button type="button" class="filter-pill ok ${filterState==='paid'?'is-active':''}" id="filter-paid">${localText('مسدد','Paid')} (${paidCount})</button>
+      </div>
     </div>
 
-    <div id="units-view-container" style="margin-top:1rem">
-      ${viewMode === 'cards' ? `
-        <div class="units-grid">
-          ${filteredUnits.map(renderUnitCard).join('')}
-        </div>
-      ` : `
-        <article class="card">
-          ${renderTable(filteredUnits)}
-        </article>
-      `}
-      ${filteredUnits.length === 0 ? `
-        <div class="card" style="text-align:center;padding:2rem;color:var(--text-muted,#64748b)">
-          ${localText('لا توجد شقق مطابقة للفلتر المحدد.', 'No units matching the selected filter.')}
-        </div>
-      ` : ''}
-    </div>
+    <div id="units-view-container"></div>
   `;
 
+  const drawUnits = () => {
+    const filteredUnits = getFiltered();
+    const box = $('#units-view-container');
+    if (!filteredUnits.length) {
+      box.innerHTML = allUnits.length === 0
+        ? `<div class="card">${emptyState('units', canWrite('units'))}</div>`
+        : `<div class="card" style="text-align:center;padding:2rem;color:var(--text-muted)">${localText('لا توجد شقق مطابقة للبحث أو الفلتر المحدد.', 'No units matching the current filter.')}</div>`;
+      return;
+    }
+    box.innerHTML = viewMode === 'cards'
+      ? `<div class="units-grid">${filteredUnits.map(u => renderUnitCollectionCard(u, month, monthDisplay, true)).join('')}</div>`
+      : `<article class="card">${renderTable(filteredUnits)}</article>`;
+
+    document.querySelectorAll('.btn-assign-owner').forEach(btn => {
+      btn.onclick = () => openAssignOwnerModal(btn.dataset.unit, btn.dataset.name, btn.dataset.occ, collectionsView);
+    });
+    bindQuickCollectButtons(month, collectionsView);
+  };
+
+  drawUnits();
+  bindCopyButtons();
+
+  $('#col-search').oninput = (e) => { queryText = e.target.value.trim(); drawUnits(); };
   $('#btn-prev-month').onclick = () => { localStorage.tfCollectionMonth = shift(-1); collectionsView(); };
   $('#btn-next-month').onclick = () => { localStorage.tfCollectionMonth = shift(1); collectionsView(); };
 
@@ -1338,98 +1681,26 @@ async function collectionsView(){
 
   $('#btn-batch-generate').onclick = async () => {
     const fee = await uiPrompt(
-      localText('⚡ توليد مطالبات اشتراك الصيانة والخدمات', 'Generate Monthly Maintenance Dues'),
+      localText('توليد مطالبات اشتراك الصيانة والخدمات', 'Generate Monthly Maintenance Dues'),
       localText('أدخل قيمة اشتراك الصيانة والخدمات الشهري المستحق على الشقق (بالجنيه المصري):', 'Enter default monthly maintenance fee for units (EGP):'),
       '500',
-      { inputType: 'number', confirmText: localText('توليد المطالبات الآن ⚡', 'Generate Now ⚡'), icon: '⚡' }
+      { inputType: 'number', confirmText: localText('توليد المطالبات الآن', 'Generate Now'), icon: '⚡' }
     );
     if (!fee) return;
     try {
       const res = await api('collections/generate-month', { method: 'POST', body: JSON.stringify({ month, default_fee: fee }) });
-      toast(localText('تم توليد ' + res.generated_count + ' مطالبة بنجاح', 'Generated ' + res.generated_count + ' dues successfully'));
+      if (res.generated_count === 0 && allUnits.some(u => !u.party_id)) {
+        await uiAlert(
+          localText('يلزم تعيين المالك أولاً', 'Assign Owners First'),
+          localText('تم تخطي الشقق التي لم يُعيَّن لها مالك أو ساكن بعد. اضغط «تعيين الساكن» أو «تحصيل فوري» على أي شقة لتعيين المالك مباشرة.', 'Unassigned units were skipped. Click "Assign" or "Quick Collect" on a unit to link its owner/resident.'),
+          'info'
+        );
+      } else {
+        toast(localText('تم توليد ' + res.generated_count + ' مطالبة بنجاح', 'Generated ' + res.generated_count + ' dues successfully'));
+      }
       collectionsView();
     } catch (err) {
       uiAlert(localText('تعذر توليد المطالبات', 'Generation Error'), err.message, 'danger');
     }
   };
-
-  document.querySelectorAll('.btn-assign-owner').forEach(btn => {
-    btn.onclick = () => {
-      const uId = btn.dataset.unit;
-      const uName = btn.dataset.name;
-      const currentOcc = btn.dataset.occ || 'residing';
-      modal(localText('تحديد بيانات المالك / الساكن لشقة ' + uName, 'Set Resident / Owner for Unit ' + uName),
-        field('name', '', { placeholder: localText('اسم المالك أو الساكن بالكامل', 'Full Name') }) +
-        field('phone', '', { placeholder: localText('رقم الهاتف للتواصل والواتساب', 'Phone number') }) +
-        field('occupancy_state', currentOcc, {
-          choices: [
-            ['residing', localText('مشغولة ومقيمة 🟢', 'Residing 🟢')],
-            ['closed', localText('مغلقة 🟡', 'Closed 🟡')],
-            ['finishing', localText('تحت التشطيب 🔵', 'Finishing 🔵')]
-          ]
-        }),
-        async (b) => {
-          if (!b.name || !b.name.trim()) return uiAlert(localText('بيانات ناقصة', 'Missing Data'), localText('يرجى إدخال اسم المالك أو الساكن بالكامل', 'Please enter a name'), 'danger');
-          try {
-            await api('units/' + uId + '/assign-resident', {
-              method: 'POST',
-              body: JSON.stringify({
-                name: b.name.trim(),
-                phone: (b.phone || '').trim(),
-                kind: 'owner',
-                occupancy_state: b.occupancy_state || 'residing'
-              })
-            });
-            toast(localText('تم حفظ وتعيين المالك وحالة الشقة بنجاح', 'Assigned successfully'));
-            collectionsView();
-          } catch (err) {
-            uiAlert(localText('تنبيه', 'Notice'), err.message, 'danger');
-          }
-        }
-      );
-    };
-  });
-
-  document.querySelectorAll('.btn-quick-collect').forEach(btn => {
-    btn.onclick = () => {
-      const uId = btn.dataset.unit;
-      const uName = btn.dataset.name;
-      const uRes = btn.dataset.res;
-      const uFee = btn.dataset.fee || '500';
-
-      modal(localText('⚡ تسجيل تحصيل فوري - شقة ' + uName, 'Quick Collection - Unit ' + uName),
-        `<p class="muted" style="margin-bottom:0.75rem">${localText('الساكن المسدد: ','Resident: ')}<strong>${escape(uRes)}</strong></p>` +
-        field('amount', uFee, { placeholder: localText('المبلغ المراد تحصيله (ج.م)', 'Amount to collect') }) +
-        field('payment_channel', 'cash', {
-          choices: [
-            ['cash', localText('💵 نقدي / كاش', 'Cash')],
-            ['instapay', localText('⚡ إنستاباي InstaPay', 'InstaPay')],
-            ['wallet', localText('📱 محفظة إلكترونية (فودافون كاش / وي)', 'E-Wallet')],
-            ['bank_transfer', localText('🏦 تحويل بنكي مباشر', 'Bank Transfer')]
-          ]
-        }) +
-        field('reference', '', { placeholder: localText('رقم المرجع / الإيصال (اختياري)', 'Reference / Receipt No') }),
-        async (b) => {
-          if (!b.amount || Number(b.amount) <= 0) return uiAlert(localText('مبلغ غير صحيح', 'Invalid Amount'), localText('يرجى إدخال مبلغ تحصيل صحيح بالجنيه المصري', 'Invalid amount'), 'danger');
-          try {
-            const res = await api('collections/quick-collect', {
-              method: 'POST',
-              body: JSON.stringify({
-                unit_id: uId,
-                amount: b.amount,
-                payment_channel: b.payment_channel,
-                method: b.payment_channel,
-                reference: b.reference,
-                month: month
-              })
-            });
-            toast(localText('تم التحصيل بنجاح! سند قبض رقم: ' + res.receipt_reference, 'Collection successful! Receipt: ' + res.receipt_reference));
-            collectionsView();
-          } catch (err) {
-            uiAlert(localText('تنبيه', 'Notice'), err.message, 'danger');
-          }
-        }
-      );
-    };
-  });
 }
