@@ -1071,11 +1071,12 @@ function formatCellValue(k, v, row={}){
    return `<span class="badge ${['pending','urgent','draft','open','high','critical'].includes(v)?'warn':''}">${escape(t(v))}</span>`;
  }
  if (k === 'message' && !row.read_at && page === 'notifications') {
-   return `<span class="badge warn" style="margin-inline-end:6px">${localText('جديد','New')}</span>` + escape(display(k, v));
+   return `<span class="badge warn notif-new-badge">${localText('جديد','New')}</span>` + escape(display(k, v));
  }
  if (k === 'occupancy_state') return occBadgeHtml(v, true);
  if (k === 'unit_number' && !v && row.name) return escape(row.name);
- if (['amount','rent','balance'].includes(k)) return `<strong>${money(v)}</strong>`;
+ if (['amount','rent','balance'].includes(k)) return `<strong class="money-val">${money(v)}</strong>`;
+ if (v === null || v === undefined || String(v).trim() === '') return `<span class="muted">—</span>`;
  return escape(display(k, v));
 }
 
